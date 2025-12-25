@@ -1,3 +1,4 @@
+ژمثشق
 # Dependencies
 node_modules/
 npm-debug.log*
@@ -49,3 +50,43 @@ storage/*
 .history/
 terminals/
 
+# ============================================
+# SSH Keys & Security (CRITICAL: Never commit!)
+# ============================================
+# Private SSH keys
+*.pem
+*.key
+!*.key.example
+!public.key
+
+# SSH key files
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+id_ecdsa
+id_ecdsa.pub
+id_dsa
+id_dsa.pub
+y
+y.pub
+
+# SSH directory
+.ssh/
+
+# Certificates
+*.crt
+*.cer
+*.p12
+*.pfx
+*.p7b
+
+# GPG keys
+.gnupg/
+*.gpg
+*.asc
+
+# Environment secrets
+.env.production.local
+secrets/
+*.secret
