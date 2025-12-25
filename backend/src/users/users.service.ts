@@ -9,6 +9,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { BulkAssignClassDto } from './dto/bulk-assign-class.dto';
 import { StudentProfile } from './entities/student-profile.entity';
+import { TeacherProfile } from './entities/teacher-profile.entity';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 
@@ -26,6 +27,106 @@ export class UsersService implements OnModuleInit {
 
     async onModuleInit() {
         await this.seedAdminUser();
+        await this.seedDemoUser();
+    }
+
+    private async seedDemoUser() {
+        const demoEmail = 'info@khatamonline.com';
+        const demoPassword = 'fAh4!hU6H91Azg';
+        const demoNationalCode = '0000000001'; // Dummy national code for demo user
+
+        const existingUser = await this.usersRepository.findOne({
+            where: [
+                { email: demoEmail },
+                { nationalCode: demoNationalCode }
+            ],
+            relations: ['studentProfile', 'teacherProfile']
+        });
+
+        const salt = await bcrypt.genSalt(10);
+        const passwordHash = await bcrypt.hash(demoPassword, salt);
+        const roles = [Role.ADMIN, Role.TEACHER, Role.STUDENT];
+
+        if (existingUser) {
+            let updated = false;
+            
+            // Update password
+            if (!existingUser.passwordHash || !await bcrypt.compare(demoPassword, existingUser.passwordHash)) {
+                existingUser.passwordHash = passwordHash;
+                updated = true;
+            }
+
+            // Update roles
+            // Check if roles arrays are different (ignoring order)
+            const currentRoles = existingUser.roles || [];
+            const missingRoles = roles.filter(r => !currentRoles.includes(r));
+            if (missingRoles.length > 0) {
+                 existingUser.roles = [...new Set([...currentRoles, ...roles])];
+                 updated = true;
+            }
+
+            // Ensure email matches
+            if (existingUser.email !== demoEmail) {
+                existingUser.email = demoEmail;
+                updated = true;
+            }
+
+            // Create profiles if missing
+            if (!existingUser.studentProfile) {
+                const sp = new StudentProfile();
+                sp.firstName = 'Demo';
+                sp.lastName = 'User';
+                sp.fatherName = 'DemoFather';
+                sp.studentCode = demoNationalCode;
+                sp.major = 'General';
+                existingUser.studentProfile = sp;
+                updated = true;
+            }
+
+            if (!existingUser.teacherProfile) {
+                const tp = new TeacherProfile();
+                tp.firstName = 'Demo';
+                tp.lastName = 'User';
+                tp.degree = 'PhD';
+                tp.specialization = 'Computer Science';
+                existingUser.teacherProfile = tp;
+                updated = true;
+            }
+
+            if (updated) {
+                await this.usersRepository.save(existingUser);
+                this.logger.log('Demo user updated.');
+            }
+        } else {
+            this.logger.log('Seeding demo user...');
+            const newUser = this.usersRepository.create({
+                nationalCode: demoNationalCode,
+                email: demoEmail,
+                passwordHash: passwordHash,
+                firstName: 'Demo',
+                lastName: 'User',
+                roles: roles,
+                isActive: true,
+            });
+
+            const sp = new StudentProfile();
+            sp.firstName = 'Demo';
+            sp.lastName = 'User';
+            sp.fatherName = 'DemoFather';
+            sp.studentCode = demoNationalCode;
+            sp.major = 'General';
+            newUser.studentProfile = sp;
+
+            const tp = new TeacherProfile();
+            tp.firstName = 'Demo';
+            tp.lastName = 'User';
+            tp.degree = 'PhD';
+            tp.specialization = 'Computer Science';
+            newUser.teacherProfile = tp;
+
+            await this.usersRepository.save(newUser);
+            this.logger.log(`Demo user created: ${demoEmail}`);
+        }
     }
 
     private async seedAdminUser() {
