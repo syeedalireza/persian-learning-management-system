@@ -13,6 +13,7 @@ exports.Letter = exports.LetterConfidentiality = exports.LetterPriority = export
 const typeorm_1 = require("typeorm");
 const user_entity_1 = require("../../users/entities/user.entity");
 const letter_workflow_entity_1 = require("./letter-workflow.entity");
+const letter_attachment_entity_1 = require("./letter-attachment.entity");
 var LetterType;
 (function (LetterType) {
     LetterType["INCOMING"] = "INCOMING";
@@ -50,9 +51,12 @@ let Letter = class Letter {
     priority;
     confidentiality;
     attachmentPath;
+    isOfficial;
+    headerType;
     createdBy;
     createdById;
     workflows;
+    attachments;
     createdAt;
     updatedAt;
 };
@@ -122,6 +126,14 @@ __decorate([
     __metadata("design:type", String)
 ], Letter.prototype, "attachmentPath", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ default: false }),
+    __metadata("design:type", Boolean)
+], Letter.prototype, "isOfficial", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Letter.prototype, "headerType", void 0);
+__decorate([
     (0, typeorm_1.ManyToOne)(() => user_entity_1.User, { nullable: true }),
     (0, typeorm_1.JoinColumn)({ name: 'createdById' }),
     __metadata("design:type", user_entity_1.User)
@@ -134,6 +146,10 @@ __decorate([
     (0, typeorm_1.OneToMany)(() => letter_workflow_entity_1.LetterWorkflow, (workflow) => workflow.letter),
     __metadata("design:type", Array)
 ], Letter.prototype, "workflows", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => letter_attachment_entity_1.LetterAttachment, (attachment) => attachment.letter, { cascade: true }),
+    __metadata("design:type", Array)
+], Letter.prototype, "attachments", void 0);
 __decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)

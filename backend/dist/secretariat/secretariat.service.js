@@ -21,19 +21,25 @@ const indicator_book_entity_1 = require("./entities/indicator-book.entity");
 const letter_relation_entity_1 = require("./entities/letter-relation.entity");
 const letter_workflow_entity_1 = require("./entities/letter-workflow.entity");
 const administrative_request_entity_1 = require("./entities/administrative-request.entity");
+const letter_attachment_entity_1 = require("./entities/letter-attachment.entity");
+const letter_template_entity_1 = require("./entities/letter-template.entity");
 let SecretariatService = class SecretariatService {
     letterRepository;
     indicatorBookRepository;
     letterRelationRepository;
     letterWorkflowRepository;
     adminRequestRepository;
+    letterTemplateRepository;
+    letterAttachmentRepository;
     dataSource;
-    constructor(letterRepository, indicatorBookRepository, letterRelationRepository, letterWorkflowRepository, adminRequestRepository, dataSource) {
+    constructor(letterRepository, indicatorBookRepository, letterRelationRepository, letterWorkflowRepository, adminRequestRepository, letterTemplateRepository, letterAttachmentRepository, dataSource) {
         this.letterRepository = letterRepository;
         this.indicatorBookRepository = indicatorBookRepository;
         this.letterRelationRepository = letterRelationRepository;
         this.letterWorkflowRepository = letterWorkflowRepository;
         this.adminRequestRepository = adminRequestRepository;
+        this.letterTemplateRepository = letterTemplateRepository;
+        this.letterAttachmentRepository = letterAttachmentRepository;
         this.dataSource = dataSource;
     }
     async create(createLetterDto, userId) {
@@ -62,6 +68,32 @@ let SecretariatService = class SecretariatService {
             }
             return savedLetter;
         });
+    }
+    async createTemplate(createTemplateDto) {
+        const template = this.letterTemplateRepository.create(createTemplateDto);
+        return this.letterTemplateRepository.save(template);
+    }
+    async findAllTemplates() {
+        return this.letterTemplateRepository.find();
+    }
+    async deleteTemplate(id) {
+        return this.letterTemplateRepository.delete(id);
+    }
+    async addAttachment(letterId, file) {
+        const letter = await this.letterRepository.findOne({ where: { id: letterId } });
+        if (!letter)
+            throw new common_1.NotFoundException('Letter not found');
+        const attachment = this.letterAttachmentRepository.create({
+            letterId,
+            originalName: file.originalname,
+            filePath: file.path,
+            mimeType: file.mimetype,
+            size: file.size
+        });
+        return this.letterAttachmentRepository.save(attachment);
+    }
+    async getAttachments(letterId) {
+        return this.letterAttachmentRepository.find({ where: { letterId } });
     }
     async findAll(query) {
         const where = {};
@@ -161,13 +193,19 @@ let SecretariatService = class SecretariatService {
     }
     async generateLetterNumber(type, manager) {
         const currentYear = 1403;
+        let category = 'INT';
+        if (type === letter_entity_1.LetterType.INCOMING)
+            category = 'IN';
+        else if (type === letter_entity_1.LetterType.OUTGOING)
+            category = 'OUT';
         let book = await manager.findOne(indicator_book_entity_1.IndicatorBook, {
-            where: { year: currentYear },
+            where: { year: currentYear, category: category },
             lock: { mode: 'pessimistic_write' }
         });
         if (!book) {
             book = manager.create(indicator_book_entity_1.IndicatorBook, {
                 year: currentYear,
+                category: category,
                 lastNumber: 0,
                 format: '{year}/{typeCode}/{number}'
             });
@@ -175,14 +213,9 @@ let SecretariatService = class SecretariatService {
         }
         book.lastNumber += 1;
         await manager.save(indicator_book_entity_1.IndicatorBook, book);
-        let typeCode = 'INT';
-        if (type === letter_entity_1.LetterType.INCOMING)
-            typeCode = 'IN';
-        else if (type === letter_entity_1.LetterType.OUTGOING)
-            typeCode = 'OUT';
         return book.format
             .replace('{year}', book.year.toString())
-            .replace('{typeCode}', typeCode)
+            .replace('{typeCode}', category)
             .replace('{number}', book.lastNumber.toString());
     }
 };
@@ -194,7 +227,11 @@ exports.SecretariatService = SecretariatService = __decorate([
     __param(2, (0, typeorm_1.InjectRepository)(letter_relation_entity_1.LetterRelation)),
     __param(3, (0, typeorm_1.InjectRepository)(letter_workflow_entity_1.LetterWorkflow)),
     __param(4, (0, typeorm_1.InjectRepository)(administrative_request_entity_1.AdministrativeRequest)),
+    __param(5, (0, typeorm_1.InjectRepository)(letter_template_entity_1.LetterTemplate)),
+    __param(6, (0, typeorm_1.InjectRepository)(letter_attachment_entity_1.LetterAttachment)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,

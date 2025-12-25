@@ -26,6 +26,8 @@ const assignment_entity_1 = require("./entities/assignment.entity");
 const submission_entity_1 = require("./entities/submission.entity");
 const gradebook_entity_1 = require("./entities/gradebook.entity");
 const grade_level_entity_1 = require("../school/entities/grade-level.entity");
+const classroom_entity_1 = require("../school/entities/classroom.entity");
+const schedule_entity_1 = require("../school/entities/schedule.entity");
 const user_entity_1 = require("../users/entities/user.entity");
 let CoursesModule = class CoursesModule {
 };
@@ -44,6 +46,8 @@ exports.CoursesModule = CoursesModule = __decorate([
                 submission_entity_1.Submission,
                 gradebook_entity_1.Gradebook,
                 grade_level_entity_1.GradeLevel,
+                classroom_entity_1.Classroom,
+                schedule_entity_1.Schedule,
                 user_entity_1.User
             ])],
         controllers: [courses_controller_1.CoursesController, sections_controller_1.SectionsController, lessons_controller_1.LessonsController],

@@ -1,7 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { v4 as uuidv4 } from 'uuid';
+import { FileEntity } from './entities/file.entity';
 
 @Injectable()
 export class FilesService {
@@ -9,7 +12,11 @@ export class FilesService {
     private bucketName: string;
     private readonly logger = new Logger(FilesService.name);
 
-    constructor(private configService: ConfigService) {
+    constructor(
+        private configService: ConfigService,
+        @InjectRepository(FileEntity)
+        private fileRepository: Repository<FileEntity>,
+    ) {
         this.bucketName = this.configService.get<string>('MINIO_BUCKET') || 'lms-files';
 
         const endpoint = this.configService.get<string>('MINIO_ENDPOINT') || 'localhost';
@@ -38,18 +45,13 @@ export class FilesService {
 
     private async ensureBucketExists() {
         try {
-            // In a real app we might check verify bucket exists
-            // catch error and create if not exists
-            // For now we assume manual creation OR we can implement it.
-            // Skipping specific "headBucket" check to avoid complexity, 
-            // relying on MinIO setup or initializing simple upload.
             this.logger.log(`FilesService initialized for bucket: ${this.bucketName}`);
         } catch (e) {
             this.logger.error(e);
         }
     }
 
-    async uploadFile(file: Express.Multer.File): Promise<string> {
+    async uploadFile(file: Express.Multer.File): Promise<FileEntity> {
         const fileExtension = file.originalname.split('.').pop();
         const fileName = `${uuidv4()}.${fileExtension}`;
 
@@ -59,16 +61,62 @@ export class FilesService {
                 Key: fileName,
                 Body: file.buffer,
                 ContentType: file.mimetype,
-                // ACL: 'public-read', // Depends on MinIO policy
             }),
         );
 
         // Return the URL.
-        // Note: This URL must be reachable by the Frontend.
-        // If backend talks to 'minio:9000', frontend (browser) cannot resolve 'minio'.
-        // Frontend needs 'localhost:9000' if running locally.
-        // We might need a separate 'PUBLIC_MINIO_ENDPOINT' env var for generating URLs.
         // For local dev, we return localhost.
-        return `http://localhost:9000/${this.bucketName}/${fileName}`;
+        const url = `http://localhost:9000/${this.bucketName}/${fileName}`;
+
+        const newFile = this.fileRepository.create({
+            filename: file.originalname,
+            key: fileName,
+            url: url,
+            mimetype: file.mimetype,
+            size: file.size,
+        });
+
+        return await this.fileRepository.save(newFile);
+    }
+
+    async findAll(page: number = 1, limit: number = 10, search?: string) {
+        const query = this.fileRepository.createQueryBuilder('file');
+
+        if (search) {
+            query.where('file.filename LIKE :search', { search: `%${search}%` });
+        }
+
+        query.orderBy('file.createdAt', 'DESC')
+             .skip((page - 1) * limit)
+             .take(limit);
+
+        const [data, total] = await query.getManyAndCount();
+
+        return {
+            data,
+            total,
+            page,
+            lastPage: Math.ceil(total / limit),
+        };
+    }
+
+    async remove(id: string) {
+        const file = await this.fileRepository.findOne({ where: { id } });
+        if (!file) {
+            throw new NotFoundException('File not found');
+        }
+
+        try {
+            await this.s3Client.send(
+                new DeleteObjectCommand({
+                    Bucket: this.bucketName,
+                    Key: file.key,
+                }),
+            );
+        } catch (error) {
+            this.logger.error(`Failed to delete file from S3: ${file.key}`, error);
+        }
+
+        return await this.fileRepository.remove(file);
     }
 }

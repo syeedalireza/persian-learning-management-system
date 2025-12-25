@@ -28,5 +28,9 @@ export class UpdateProfileDto {
     @IsString()
     @IsOptional()
     profileImage?: string; // URL or path to image
+
+    @IsString()
+    @IsOptional()
+    signatureImage?: string;
 }
 

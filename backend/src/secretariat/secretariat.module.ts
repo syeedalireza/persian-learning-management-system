@@ -7,6 +7,8 @@ import { LetterRelation } from './entities/letter-relation.entity';
 import { LetterWorkflow } from './entities/letter-workflow.entity';
 import { IndicatorBook } from './entities/indicator-book.entity';
 import { AdministrativeRequest } from './entities/administrative-request.entity';
+import { LetterAttachment } from './entities/letter-attachment.entity';
+import { LetterTemplate } from './entities/letter-template.entity';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { AdministrativeRequest } from './entities/administrative-request.entity'
       LetterWorkflow,
       IndicatorBook,
       AdministrativeRequest,
+      LetterAttachment,
+      LetterTemplate,
     ]),
   ],
   controllers: [SecretariatController],

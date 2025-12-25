@@ -16,12 +16,17 @@ export default function CreateLetterPage() {
         recipientName: '',
         body: '',
         priority: 'NORMAL',
-        status: 'DRAFT'
+        status: 'DRAFT',
+        isOfficial: false,
+        headerType: 'DEFAULT'
     });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        const { name, value, type } = e.target;
+        setFormData(prev => ({ 
+            ...prev, 
+            [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value 
+        }));
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -125,6 +130,34 @@ export default function CreateLetterPage() {
                             <option value="IMMEDIATE">آنی</option>
                         </select>
                     </div>
+
+                    <div className={styles.formGroup} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <input
+                            type="checkbox"
+                            name="isOfficial"
+                            id="isOfficial"
+                            checked={formData.isOfficial}
+                            onChange={handleChange}
+                            style={{ width: '20px', height: '20px' }}
+                        />
+                        <label htmlFor="isOfficial" style={{ cursor: 'pointer' }}>ایجاد به عنوان نامه رسمی (سربرگ‌دار)</label>
+                    </div>
+
+                    {formData.isOfficial && (
+                        <div className={styles.formGroup}>
+                            <label className={styles.label}>نوع سربرگ</label>
+                            <select 
+                                name="headerType" 
+                                value={formData.headerType} 
+                                onChange={handleChange}
+                                className={styles.input}
+                            >
+                                <option value="DEFAULT">سربرگ پیش‌فرض سازمان</option>
+                                <option value="MANAGEMENT">سربرگ مدیریت</option>
+                                <option value="FINANCE">سربرگ امور مالی</option>
+                            </select>
+                        </div>
+                    )}
 
                     <div className={styles.formGroup}>
                         <label className={styles.label}>وضعیت اولیه</label>

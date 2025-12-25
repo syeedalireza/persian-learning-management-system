@@ -6,8 +6,13 @@ import * as bcrypt from 'bcrypt';
 import { Role } from '../common/enums/role.enum';
 import { ConfigService } from '@nestjs/config';
 import { CreateUserDto } from './dto/create-user.dto';
+import { CreateStudentDto } from './dto/create-student.dto';
+import { BulkAssignClassDto } from './dto/bulk-assign-class.dto';
+import { StudentProfile } from './entities/student-profile.entity';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+
+import * as XLSX from 'xlsx';
 
 @Injectable()
 export class UsersService implements OnModuleInit {
@@ -126,7 +131,169 @@ export class UsersService implements OnModuleInit {
         });
         return this.usersRepository.save(newUser);
     }
+
+    async createStudent(createStudentDto: CreateStudentDto): Promise<User> {
+        const {
+            nationalCode, firstName, lastName, fatherName, password,
+            phone, parentPhone, address, major, studentCode, classroomId, gender
+        } = createStudentDto;
+
+        // Check if user exists
+        const existingUser = await this.usersRepository.findOne({ where: { nationalCode } });
+        if (existingUser) {
+            throw new BadRequestException('کاربری با این کد ملی وجود دارد');
+        }
+
+        const salt = await bcrypt.genSalt(10);
+        const passwordHash = await bcrypt.hash(password || nationalCode, salt); // Default password = nationalCode
+
+        const user = new User();
+        user.nationalCode = nationalCode;
+        user.email = `${nationalCode}@student.local`; // Generate a dummy email or make email optional
+        user.firstName = firstName;
+        user.lastName = lastName;
+        user.phone = phone;
+        user.address = address || '';
+        user.passwordHash = passwordHash;
+        user.roles = [Role.STUDENT];
+        user.isActive = true;
+
+        if (classroomId) {
+            user.classroom = { id: classroomId } as any;
+        }
+
+        const profile = new StudentProfile();
+        profile.firstName = firstName;
+        profile.lastName = lastName;
+        profile.fatherName = fatherName;
+        profile.major = major;
+        profile.parentPhone = parentPhone;
+        profile.studentCode = studentCode || nationalCode;
+
+        user.studentProfile = profile;
+
+        return this.usersRepository.save(user);
+    }
+
+    async findAllStudents(query: { page?: number, limit?: number, search?: string, classroomId?: string, gradeLevelId?: string }) {
+        const { page = 1, limit = 10, search, classroomId, gradeLevelId } = query;
+        const skip = (page - 1) * limit;
+
+        const qb = this.usersRepository.createQueryBuilder('user')
+            .leftJoinAndSelect('user.studentProfile', 'studentProfile')
+            .leftJoinAndSelect('user.classroom', 'classroom')
+            .leftJoinAndSelect('classroom.gradeLevel', 'gradeLevel')
+            .where('user.roles LIKE :role', { role: `%${Role.STUDENT}%` })
+            .orderBy('user.createdAt', 'DESC');
+
+        if (search) {
+            qb.andWhere('(user.firstName LIKE :search OR user.lastName LIKE :search OR user.nationalCode LIKE :search)', { search: `%${search}%` });
+        }
+
+        if (classroomId) {
+            qb.andWhere('classroom.id = :classroomId', { classroomId });
+        }
+
+        if (gradeLevelId) {
+            qb.andWhere('gradeLevel.id = :gradeLevelId', { gradeLevelId });
+        }
+
+        const [items, total] = await qb.take(limit).skip(skip).getManyAndCount();
+
+        return {
+            items,
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit)
+        };
+    }
     
+    async importStudents(fileBuffer: Buffer) {
+        const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+
+        const results = {
+            total: rows.length,
+            success: 0,
+            failed: 0,
+            errors: [] as string[]
+        };
+
+        for (const [index, row] of rows.entries()) {
+            try {
+                // Map Excel columns to DTO
+                const rowData = row as any;
+                
+                // Basic Validation
+                if (!rowData['NationalCode'] || !rowData['FirstName'] || !rowData['LastName']) {
+                    throw new Error('اطلاعات ضروری (کد ملی، نام، نام خانوادگی) ناقص است');
+                }
+
+                const createDto: CreateStudentDto = {
+                    nationalCode: String(rowData['NationalCode']),
+                    firstName: String(rowData['FirstName']),
+                    lastName: String(rowData['LastName']),
+                    fatherName: String(rowData['FatherName'] || '-'),
+                    major: String(rowData['Major'] || 'عمومی'),
+                    studentCode: String(rowData['StudentCode'] || rowData['NationalCode']),
+                    parentPhone: String(rowData['ParentPhone'] || ''),
+                    phone: String(rowData['Phone'] || ''),
+                    address: String(rowData['Address'] || ''),
+                    // Optional: classroomId if provided in excel, or handle logic
+                };
+
+                // Use createStudent but catch potential duplicates
+                // Since createStudent throws BadRequest if exists, we catch it
+                await this.createStudent(createDto);
+                results.success++;
+            } catch (error: any) {
+                results.failed++;
+                const errorMsg = error.message || 'خطای ناشناخته';
+                results.errors.push(`ردیف ${index + 2}: ${errorMsg} (کد ملی: ${(row as any)['NationalCode']})`);
+            }
+        }
+
+        return results;
+    }
+
+    async assignStudentsToClass(dto: BulkAssignClassDto) {
+        const { studentIds, classroomId } = dto;
+        
+        // Update all users in the list to have this classroomId
+        // Using query builder for bulk update is efficient
+        // Note: Relation id is updated. In TypeORM, user.classroom = { id: classroomId } works with save,
+        // or we can update the foreign key column directly if we know it (usually classroomId).
+        // Let's assume the FK column is 'classroomId' in DB, but TypeORM maps it via relation.
+        
+        // We need to check if classroom exists?
+        // Ideally yes, but foreign key constraint will fail if not.
+        
+        // Using query builder to update relation column
+        // We can't easily update relation column directly via update() without knowing exact column name (usually classroomId)
+        // Let's try to update using TypeORM's way.
+        
+        // Since we want to update multiple rows
+        // await this.usersRepository.update({ id: In(studentIds) }, { classroom: { id: classroomId } });
+        // This syntax usually works in TypeORM for relations if using save/update with entity-like object
+        
+        // However, the `update` method takes criteria and partial entity.
+        // { classroom: { id: classroomId } } might not work directly in `update` for all drivers/versions.
+        // It's safer to load and save if count is small, OR use query builder to update the FK column explicitly if we know the name.
+        // In User entity: @ManyToOne(() => Classroom, ...) 
+        // Default column name is `classroomId`.
+        
+        await this.usersRepository.createQueryBuilder()
+            .update(User)
+            .set({ classroom: { id: classroomId } as any })
+            .where("id IN (:...ids)", { ids: studentIds })
+            .execute();
+            
+        return { message: 'Students assigned successfully' };
+    }
+
     async update(id: string, updateData: Partial<User>): Promise<User> {
         await this.usersRepository.update(id, updateData);
         const user = await this.findOneById(id);
@@ -138,11 +305,17 @@ export class UsersService implements OnModuleInit {
 
     async findAll(role?: string): Promise<User[]> {
         if (role) {
+            // Since roles is stored as simple-array (comma-separated string),
+            // we use FIND_IN_SET or LIKE to filter
             return this.usersRepository.createQueryBuilder('user')
-                .where(':role = ANY(user.roles)', { role })
+                .leftJoinAndSelect('user.teacherProfile', 'teacherProfile')
+                .leftJoinAndSelect('user.studentProfile', 'studentProfile')
+                .where('user.roles LIKE :role', { role: `%${role}%` })
                 .getMany();
         }
-        return this.usersRepository.find();
+        return this.usersRepository.find({
+            relations: ['teacherProfile', 'studentProfile'],
+        });
     }
 
     async updateProfile(userId: string, updateProfileDto: UpdateProfileDto): Promise<User> {

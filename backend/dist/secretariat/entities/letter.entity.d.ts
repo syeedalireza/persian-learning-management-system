@@ -1,5 +1,6 @@
 import { User } from '../../users/entities/user.entity';
 import { LetterWorkflow } from './letter-workflow.entity';
+import { LetterAttachment } from './letter-attachment.entity';
 export declare enum LetterType {
     INCOMING = "INCOMING",
     OUTGOING = "OUTGOING",
@@ -33,9 +34,12 @@ export declare class Letter {
     priority: LetterPriority;
     confidentiality: LetterConfidentiality;
     attachmentPath: string;
+    isOfficial: boolean;
+    headerType: string;
     createdBy: User;
     createdById: string;
     workflows: LetterWorkflow[];
+    attachments: LetterAttachment[];
     createdAt: Date;
     updatedAt: Date;
 }

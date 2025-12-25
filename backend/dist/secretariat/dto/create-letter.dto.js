@@ -12,6 +12,8 @@ class CreateLetterDto {
     confidentiality;
     status;
     attachmentPath;
+    isOfficial;
+    headerType;
     parentLetterId;
     relationType;
 }

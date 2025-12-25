@@ -25,6 +25,9 @@ let Notice = class Notice {
     imageUrl;
     isVisible;
     priority;
+    startDate;
+    endDate;
+    targetRoles;
     author;
     authorId;
     createdAt;
@@ -59,6 +62,18 @@ __decorate([
     (0, typeorm_1.Column)({ default: 0 }),
     __metadata("design:type", Number)
 ], Notice.prototype, "priority", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'timestamp', nullable: true }),
+    __metadata("design:type", Date)
+], Notice.prototype, "startDate", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'timestamp', nullable: true }),
+    __metadata("design:type", Date)
+], Notice.prototype, "endDate", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'simple-array', nullable: true }),
+    __metadata("design:type", Array)
+], Notice.prototype, "targetRoles", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => user_entity_1.User, { nullable: true }),
     (0, typeorm_1.JoinColumn)({ name: 'authorId' }),

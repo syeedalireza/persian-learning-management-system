@@ -11,18 +11,12 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CreateLessonDto = void 0;
 const class_validator_1 = require("class-validator");
-const lesson_entity_1 = require("../entities/lesson.entity");
 class CreateLessonDto {
     title;
     description;
-    type;
-    contentUrl;
-    textContent;
-    durationMinutes;
-    isFreePreview;
-    sectionId;
     gradeLevelId;
     teacherId;
+    classroomId;
 }
 exports.CreateLessonDto = CreateLessonDto;
 __decorate([
@@ -36,35 +30,6 @@ __decorate([
     __metadata("design:type", String)
 ], CreateLessonDto.prototype, "description", void 0);
 __decorate([
-    (0, class_validator_1.IsEnum)(lesson_entity_1.LessonType, { message: 'نوع درس باید یکی از video، quiz یا article باشد' }),
-    __metadata("design:type", String)
-], CreateLessonDto.prototype, "type", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateLessonDto.prototype, "contentUrl", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], CreateLessonDto.prototype, "textContent", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsNumber)(),
-    __metadata("design:type", Number)
-], CreateLessonDto.prototype, "durationMinutes", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsBoolean)(),
-    __metadata("design:type", Boolean)
-], CreateLessonDto.prototype, "isFreePreview", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsUUID)(),
-    __metadata("design:type", String)
-], CreateLessonDto.prototype, "sectionId", void 0);
-__decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsNumber)(),
     __metadata("design:type", Number)
@@ -74,4 +39,9 @@ __decorate([
     (0, class_validator_1.IsUUID)(),
     __metadata("design:type", String)
 ], CreateLessonDto.prototype, "teacherId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsUUID)(),
+    __metadata("design:type", String)
+], CreateLessonDto.prototype, "classroomId", void 0);
 //# sourceMappingURL=create-lesson.dto.js.map

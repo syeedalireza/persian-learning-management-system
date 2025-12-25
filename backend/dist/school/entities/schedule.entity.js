@@ -14,6 +14,7 @@ const typeorm_1 = require("typeorm");
 const user_entity_1 = require("../../users/entities/user.entity");
 const classroom_entity_1 = require("./classroom.entity");
 const course_entity_1 = require("../../courses/entities/course.entity");
+const lesson_entity_1 = require("../../courses/entities/lesson.entity");
 const day_of_week_enum_1 = require("../../common/enums/day-of-week.enum");
 const academic_year_entity_1 = require("./academic-year.entity");
 let Schedule = class Schedule {
@@ -22,6 +23,7 @@ let Schedule = class Schedule {
     classroom;
     academicYear;
     course;
+    lesson;
     subject;
     dayOfWeek;
     startTime;
@@ -35,21 +37,25 @@ __decorate([
     __metadata("design:type", String)
 ], Schedule.prototype, "id", void 0);
 __decorate([
-    (0, typeorm_1.ManyToOne)(() => user_entity_1.User, { nullable: false }),
+    (0, typeorm_1.ManyToOne)(() => user_entity_1.User, { nullable: true }),
     __metadata("design:type", user_entity_1.User)
 ], Schedule.prototype, "teacher", void 0);
 __decorate([
-    (0, typeorm_1.ManyToOne)(() => classroom_entity_1.Classroom, { nullable: false }),
+    (0, typeorm_1.ManyToOne)(() => classroom_entity_1.Classroom, { nullable: true }),
     __metadata("design:type", classroom_entity_1.Classroom)
 ], Schedule.prototype, "classroom", void 0);
 __decorate([
-    (0, typeorm_1.ManyToOne)(() => academic_year_entity_1.AcademicYear, { nullable: false }),
+    (0, typeorm_1.ManyToOne)(() => academic_year_entity_1.AcademicYear, { nullable: true }),
     __metadata("design:type", academic_year_entity_1.AcademicYear)
 ], Schedule.prototype, "academicYear", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => course_entity_1.Course, { nullable: true }),
     __metadata("design:type", course_entity_1.Course)
 ], Schedule.prototype, "course", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => lesson_entity_1.Lesson, { nullable: true, eager: true }),
+    __metadata("design:type", lesson_entity_1.Lesson)
+], Schedule.prototype, "lesson", void 0);
 __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)

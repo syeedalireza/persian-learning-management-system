@@ -11,11 +11,13 @@ const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
 const platform_express_1 = require("@nestjs/platform-express");
 const users_service_1 = require("./users.service");
+const teachers_service_1 = require("./teachers.service");
 const user_entity_1 = require("./entities/user.entity");
 const student_profile_entity_1 = require("./entities/student-profile.entity");
 const teacher_profile_entity_1 = require("./entities/teacher-profile.entity");
 const config_1 = require("@nestjs/config");
 const users_controller_1 = require("./users.controller");
+const teachers_controller_1 = require("./teachers.controller");
 let UsersModule = class UsersModule {
 };
 exports.UsersModule = UsersModule;
@@ -28,9 +30,9 @@ exports.UsersModule = UsersModule = __decorate([
                 dest: './uploads/profiles',
             }),
         ],
-        providers: [users_service_1.UsersService],
-        controllers: [users_controller_1.UsersController],
-        exports: [users_service_1.UsersService],
+        providers: [users_service_1.UsersService, teachers_service_1.TeachersService],
+        controllers: [users_controller_1.UsersController, teachers_controller_1.TeachersController],
+        exports: [users_service_1.UsersService, teachers_service_1.TeachersService],
     })
 ], UsersModule);
 //# sourceMappingURL=users.module.js.map

@@ -14,6 +14,7 @@ const typeorm_1 = require("typeorm");
 const section_entity_1 = require("./section.entity");
 const user_entity_1 = require("../../users/entities/user.entity");
 const grade_level_entity_1 = require("../../school/entities/grade-level.entity");
+const classroom_entity_1 = require("../../school/entities/classroom.entity");
 var LessonType;
 (function (LessonType) {
     LessonType["VIDEO"] = "video";
@@ -33,6 +34,7 @@ let Lesson = class Lesson {
     section;
     gradeLevel;
     teacher;
+    classroom;
     createdAt;
     updatedAt;
 };
@@ -89,6 +91,10 @@ __decorate([
     (0, typeorm_1.ManyToOne)(() => user_entity_1.User, { nullable: true, eager: true }),
     __metadata("design:type", user_entity_1.User)
 ], Lesson.prototype, "teacher", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => classroom_entity_1.Classroom, { nullable: true, eager: true }),
+    __metadata("design:type", classroom_entity_1.Classroom)
+], Lesson.prototype, "classroom", void 0);
 __decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)

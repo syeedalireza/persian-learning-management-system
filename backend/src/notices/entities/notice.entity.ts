@@ -1,5 +1,6 @@
 import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
+import { Role } from '../../common/enums/role.enum';
 
 export enum NoticeType {
   BANNER = 'banner',
@@ -29,6 +30,15 @@ export class Notice {
   @Column({ default: 0 })
   priority: number;
 
+  @Column({ type: 'timestamp', nullable: true })
+  startDate: Date;
+
+  @Column({ type: 'timestamp', nullable: true })
+  endDate: Date;
+
+  @Column({ type: 'simple-array', nullable: true })
+  targetRoles: Role[];
+
   @ManyToOne(() => User, { nullable: true })
   @JoinColumn({ name: 'authorId' })
   author: User;
@@ -42,4 +52,3 @@ export class Notice {
   @UpdateDateColumn()
   updatedAt: Date;
 }
-

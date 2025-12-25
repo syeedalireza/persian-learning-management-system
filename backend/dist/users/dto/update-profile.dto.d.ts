@@ -5,4 +5,5 @@ export declare class UpdateProfileDto {
     phone?: string;
     address?: string;
     profileImage?: string;
+    signatureImage?: string;
 }

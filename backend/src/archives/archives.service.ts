@@ -27,23 +27,10 @@ export class ArchivesService {
 
     // --- Documents ---
     async createDocument(createDocumentDto: CreateDocumentDto, file: Express.Multer.File, user: User) {
-        // Upload file
-        // Ideally FilesService.upload returns url/key. Assuming it returns string URL or object.
-        // Checking ArchivesService previously: it seemed to assume FilesService handles upload but it wasn't called in create method?
-        // Wait, previous ArchivesService.create just called repository.create. Where was file upload?
-        // Ah, FilesService usage wasn't clear in previous code I read (it was imported but not used in create?).
-        // Let's assume FilesService has an upload method.
-        
-        // I'll assume we save the file to disk/s3 via FilesService.
-        // Since I can't see FilesService content right now, I'll assume a method exists or I handle it here if needed.
-        // But usually Controller handles file upload via Interceptor and passes file object.
-        // If file is already uploaded to a temp path, I can move it.
-        // Or if I need to upload to cloud.
-        
-        // For now, I'll store the file path/url.
-        // If the file is local (Multer), file.path or file.filename is available.
-        
-        const filePath = file.path || file.filename || 'unknown'; 
+        // Store relative path for serving
+        const filePath = file.filename 
+            ? `/uploads/archives/${file.filename}` 
+            : (file.path || 'unknown');
 
         const document = this.documentRepository.create({
             ...createDocumentDto,
@@ -56,7 +43,12 @@ export class ArchivesService {
 
     async findAllDocuments(query: any) {
         const where: any = {};
-        if (query.folderId) where.folderId = query.folderId;
+        if (query.folderId === 'null') {
+            where.folderId = IsNull();
+        } else if (query.folderId) {
+            where.folderId = query.folderId;
+        }
+        
         if (query.ownerUserId) where.ownerUserId = query.ownerUserId;
         
         return this.documentRepository.find({
@@ -73,17 +65,21 @@ export class ArchivesService {
         });
     }
 
+    async removeDocument(id: string) {
+        return this.documentRepository.delete(id);
+    }
+
     // --- Folders ---
     async createFolder(createFolderDto: CreateFolderDto) {
         const folder = this.folderRepository.create(createFolderDto);
         return this.folderRepository.save(folder);
     }
 
-    async findAllFolders() {
+    async findAllFolders(parentId?: string) {
         return this.folderRepository.find({
             relations: ['parent', 'children'],
-            where: { parentId: IsNull() } // Get root folders
-        }); // This might need recursion or flat list depending on UI
+            where: { parentId: parentId || IsNull() }
+        });
     }
 
     // --- Physical Locations ---

@@ -7,4 +7,7 @@ export declare class TeacherProfile {
     lastName: string;
     personnelCode: string;
     degree: string;
+    specialization: string;
+    createdAt: Date;
+    updatedAt: Date;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import api from '../../../utils/api';
+import api from '../utils/api';
 import { 
     X, 
     Save, 
@@ -139,7 +139,8 @@ export default function TeacherModal({ isOpen, onClose, teacher, mode, onSuccess
         const newErrors: Record<string, string> = {};
 
         if (mode === 'create') {
-            if (!formData.nationalCode.match(/^\d{10}$/)) {
+            // اگر کد ملی وارد شده، باید معتبر باشد
+            if (formData.nationalCode && !formData.nationalCode.match(/^\d{10}$/)) {
                 newErrors.nationalCode = 'کد ملی باید 10 رقم باشد';
             }
             if (!formData.password || formData.password.length < 6) {
@@ -152,9 +153,6 @@ export default function TeacherModal({ isOpen, onClose, teacher, mode, onSuccess
         }
         if (!formData.lastName.trim()) {
             newErrors.lastName = 'نام خانوادگی الزامی است';
-        }
-        if (!formData.personnelCode.trim()) {
-            newErrors.personnelCode = 'کد پرسنلی الزامی است';
         }
         if (!formData.degree.trim()) {
             newErrors.degree = 'مدرک تحصیلی الزامی است';
@@ -250,49 +248,6 @@ export default function TeacherModal({ isOpen, onClose, teacher, mode, onSuccess
                             </h3>
                             
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {/* National Code */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        کد ملی <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="nationalCode"
-                                        value={formData.nationalCode}
-                                        onChange={handleChange}
-                                        disabled={isViewMode || !isCreateMode}
-                                        className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-                                            isViewMode || !isCreateMode ? 'bg-gray-50 cursor-not-allowed' : ''
-                                        } ${errors.nationalCode ? 'border-red-500' : 'border-gray-300'}`}
-                                        placeholder="1234567890"
-                                        maxLength={10}
-                                    />
-                                    {errors.nationalCode && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.nationalCode}</p>
-                                    )}
-                                </div>
-
-                                {/* Personnel Code */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        کد پرسنلی <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="personnelCode"
-                                        value={formData.personnelCode}
-                                        onChange={handleChange}
-                                        disabled={isViewMode}
-                                        className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-                                            isViewMode ? 'bg-gray-50 cursor-not-allowed' : ''
-                                        } ${errors.personnelCode ? 'border-red-500' : 'border-gray-300'}`}
-                                        placeholder="T-10001"
-                                    />
-                                    {errors.personnelCode && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.personnelCode}</p>
-                                    )}
-                                </div>
-
                                 {/* First Name */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -460,6 +415,59 @@ export default function TeacherModal({ isOpen, onClose, teacher, mode, onSuccess
                                         }`}
                                         placeholder="آدرس محل سکونت"
                                     />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Optional Information */}
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold text-gray-700 flex items-center gap-2">
+                                <Briefcase size={20} className="text-gray-600" />
+                                اطلاعات اضافی (اختیاری)
+                            </h3>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {/* National Code */}
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        کد ملی
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="nationalCode"
+                                        value={formData.nationalCode}
+                                        onChange={handleChange}
+                                        disabled={isViewMode || !isCreateMode}
+                                        className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                                            isViewMode || !isCreateMode ? 'bg-gray-50 cursor-not-allowed' : ''
+                                        } ${errors.nationalCode ? 'border-red-500' : 'border-gray-300'}`}
+                                        placeholder="1234567890"
+                                        maxLength={10}
+                                    />
+                                    {errors.nationalCode && (
+                                        <p className="mt-1 text-sm text-red-600">{errors.nationalCode}</p>
+                                    )}
+                                </div>
+
+                                {/* Personnel Code */}
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        کد پرسنلی
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="personnelCode"
+                                        value={formData.personnelCode}
+                                        onChange={handleChange}
+                                        disabled={isViewMode}
+                                        className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                                            isViewMode ? 'bg-gray-50 cursor-not-allowed' : ''
+                                        } ${errors.personnelCode ? 'border-red-500' : 'border-gray-300'}`}
+                                        placeholder="T-10001"
+                                    />
+                                    {errors.personnelCode && (
+                                        <p className="mt-1 text-sm text-red-600">{errors.personnelCode}</p>
+                                    )}
                                 </div>
                             </div>
                         </div>

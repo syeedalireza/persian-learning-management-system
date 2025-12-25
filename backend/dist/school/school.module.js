@@ -18,6 +18,8 @@ const schedule_entity_1 = require("./entities/schedule.entity");
 const student_grade_entity_1 = require("./entities/student-grade.entity");
 const class_enrollment_entity_1 = require("./entities/class-enrollment.entity");
 const discipline_log_entity_1 = require("./entities/discipline-log.entity");
+const lesson_entity_1 = require("../courses/entities/lesson.entity");
+const school_settings_entity_1 = require("./entities/school-settings.entity");
 let SchoolModule = class SchoolModule {
 };
 exports.SchoolModule = SchoolModule;
@@ -31,7 +33,9 @@ exports.SchoolModule = SchoolModule = __decorate([
                 schedule_entity_1.Schedule,
                 student_grade_entity_1.StudentGrade,
                 class_enrollment_entity_1.ClassEnrollment,
-                discipline_log_entity_1.DisciplineLog
+                discipline_log_entity_1.DisciplineLog,
+                lesson_entity_1.Lesson,
+                school_settings_entity_1.SchoolSettings
             ]),
         ],
         controllers: [school_controller_1.SchoolController],

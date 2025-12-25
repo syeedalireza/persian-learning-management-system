@@ -2,6 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, Up
 import { User } from '../../users/entities/user.entity';
 import { Classroom } from './classroom.entity';
 import { Course } from '../../courses/entities/course.entity';
+import { Lesson } from '../../courses/entities/lesson.entity';
 import { DayOfWeek } from '../../common/enums/day-of-week.enum';
 import { AcademicYear } from './academic-year.entity';
 
@@ -10,17 +11,20 @@ export class Schedule {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
-    @ManyToOne(() => User, { nullable: false })
+    @ManyToOne(() => User, { nullable: true })
     teacher: User;
 
-    @ManyToOne(() => Classroom, { nullable: false })
+    @ManyToOne(() => Classroom, { nullable: true })
     classroom: Classroom;
 
-    @ManyToOne(() => AcademicYear, { nullable: false })
+    @ManyToOne(() => AcademicYear, { nullable: true })
     academicYear: AcademicYear;
 
     @ManyToOne(() => Course, { nullable: true })
     course: Course;
+
+    @ManyToOne(() => Lesson, { nullable: true, eager: true })
+    lesson: Lesson;
 
     @Column({ nullable: true })
     subject: string; // If not linked to a specific Course entity

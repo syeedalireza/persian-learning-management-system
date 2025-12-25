@@ -14,6 +14,7 @@ import { CreateScheduleDto } from './dto/create-schedule.dto';
 import { CreateStudentGradeDto } from './dto/create-student-grade.dto';
 import { CreateAcademicYearDto } from './dto/create-academic-year.dto';
 import { UpdateAcademicYearDto } from './dto/update-academic-year.dto';
+import { SchoolSettings } from './entities/school-settings.entity';
 import { User } from '../users/entities/user.entity';
 import { DisciplineLog, DisciplineType } from './entities/discipline-log.entity';
 import { CreateDisciplineLogDto } from './dto/create-discipline-log.dto';
@@ -36,7 +37,27 @@ export class SchoolService implements OnModuleInit {
         private academicYearRepository: Repository<AcademicYear>,
         @InjectRepository(DisciplineLog)
         private disciplineLogRepository: Repository<DisciplineLog>,
+        @InjectRepository(SchoolSettings)
+        private schoolSettingsRepository: Repository<SchoolSettings>,
     ) {}
+
+    async getSettings(): Promise<Record<string, string>> {
+        const settings = await this.schoolSettingsRepository.find();
+        const result = {};
+        settings.forEach(s => result[s.key] = s.value);
+        return result;
+    }
+
+    async updateSetting(key: string, value: string): Promise<SchoolSettings> {
+        let setting = await this.schoolSettingsRepository.findOneBy({ key });
+        if (!setting) {
+            setting = this.schoolSettingsRepository.create({ key, value });
+        } else {
+            setting.value = value;
+        }
+        return await this.schoolSettingsRepository.save(setting);
+    }
+
 
     async onModuleInit() {
         // Create default academic year if none exists
@@ -372,6 +393,19 @@ export class SchoolService implements OnModuleInit {
             where: { student: { id: studentId } },
             order: { createdAt: 'DESC' }
         });
+    }
+
+    async findStudentSchedule(studentId: string): Promise<Schedule[]> {
+        const student = await this.classroomRepository.manager.findOne(User, {
+            where: { id: studentId },
+            relations: ['classroom']
+        });
+
+        if (!student || !student.classroom) {
+            return [];
+        }
+
+        return await this.findSchedulesByClassroom(student.classroom.id);
     }
 
     // Classroom Student Management Methods

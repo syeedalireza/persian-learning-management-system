@@ -8,20 +8,28 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 var FilesService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FilesService = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
+const typeorm_1 = require("@nestjs/typeorm");
+const typeorm_2 = require("typeorm");
 const client_s3_1 = require("@aws-sdk/client-s3");
 const uuid_1 = require("uuid");
+const file_entity_1 = require("./entities/file.entity");
 let FilesService = FilesService_1 = class FilesService {
     configService;
+    fileRepository;
     s3Client;
     bucketName;
     logger = new common_1.Logger(FilesService_1.name);
-    constructor(configService) {
+    constructor(configService, fileRepository) {
         this.configService = configService;
+        this.fileRepository = fileRepository;
         this.bucketName = this.configService.get('MINIO_BUCKET') || 'lms-files';
         const endpoint = this.configService.get('MINIO_ENDPOINT') || 'localhost';
         const port = this.configService.get('MINIO_PORT') || '9000';
@@ -57,12 +65,54 @@ let FilesService = FilesService_1 = class FilesService {
             Body: file.buffer,
             ContentType: file.mimetype,
         }));
-        return `http://localhost:9000/${this.bucketName}/${fileName}`;
+        const url = `http://localhost:9000/${this.bucketName}/${fileName}`;
+        const newFile = this.fileRepository.create({
+            filename: file.originalname,
+            key: fileName,
+            url: url,
+            mimetype: file.mimetype,
+            size: file.size,
+        });
+        return await this.fileRepository.save(newFile);
+    }
+    async findAll(page = 1, limit = 10, search) {
+        const query = this.fileRepository.createQueryBuilder('file');
+        if (search) {
+            query.where('file.filename LIKE :search', { search: `%${search}%` });
+        }
+        query.orderBy('file.createdAt', 'DESC')
+            .skip((page - 1) * limit)
+            .take(limit);
+        const [data, total] = await query.getManyAndCount();
+        return {
+            data,
+            total,
+            page,
+            lastPage: Math.ceil(total / limit),
+        };
+    }
+    async remove(id) {
+        const file = await this.fileRepository.findOne({ where: { id } });
+        if (!file) {
+            throw new common_1.NotFoundException('File not found');
+        }
+        try {
+            await this.s3Client.send(new client_s3_1.DeleteObjectCommand({
+                Bucket: this.bucketName,
+                Key: file.key,
+            }));
+        }
+        catch (error) {
+            this.logger.error(`Failed to delete file from S3: ${file.key}`, error);
+        }
+        return await this.fileRepository.remove(file);
     }
 };
 exports.FilesService = FilesService;
 exports.FilesService = FilesService = FilesService_1 = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [config_1.ConfigService])
+    __param(1, (0, typeorm_1.InjectRepository)(file_entity_1.FileEntity)),
+    __metadata("design:paramtypes", [config_1.ConfigService,
+        typeorm_2.Repository])
 ], FilesService);
 //# sourceMappingURL=files.service.js.map

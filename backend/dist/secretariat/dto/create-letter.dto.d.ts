@@ -11,6 +11,8 @@ export declare class CreateLetterDto {
     confidentiality?: LetterConfidentiality;
     status?: LetterStatus;
     attachmentPath?: string;
+    isOfficial?: boolean;
+    headerType?: string;
     parentLetterId?: string;
     relationType?: RelationType;
 }

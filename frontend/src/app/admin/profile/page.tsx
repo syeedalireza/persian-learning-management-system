@@ -12,6 +12,7 @@ interface UserProfile {
   phone?: string;
   address?: string;
   profileImage?: string;
+  signatureImage?: string;
   roles: string[];
   isActive: boolean;
   lastLogin?: string;
@@ -22,7 +23,7 @@ interface UserProfile {
 }
 
 export default function ProfilePage() {
-  const [activeTab, setActiveTab] = useState<'personal' | 'account' | 'security' | 'activity'>('personal');
+  const [activeTab, setActiveTab] = useState<'personal' | 'account' | 'security' | 'activity' | 'signature'>('personal');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +47,9 @@ export default function ProfilePage() {
   });
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedSignature, setSelectedSignature] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [signaturePreviewUrl, setSignaturePreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     fetchProfile();
@@ -80,6 +83,7 @@ export default function ProfilePage() {
         address: data.address || '',
       });
       setPreviewUrl(data.profileImage ? `http://localhost:3000${data.profileImage}` : null);
+      setSignaturePreviewUrl(data.signatureImage ? `http://localhost:3000${data.signatureImage}` : null);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -160,6 +164,50 @@ export default function ProfilePage() {
         setPreviewUrl(reader.result as string);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSignatureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedSignature(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setSignaturePreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleUploadSignature = async () => {
+    if (!selectedSignature) return;
+
+    setError(null);
+    setSuccessMessage(null);
+
+    const formData = new FormData();
+    formData.append('file', selectedSignature);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:3000/users/profile/upload-signature', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('خطا در آپلود امضا');
+      }
+
+      const data = await response.json();
+      setSuccessMessage(data.message);
+      fetchProfile();
+      setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (err: any) {
+      setError(err.message);
     }
   };
 
@@ -320,6 +368,16 @@ export default function ProfilePage() {
                 }`}
               >
                 فعالیت‌ها
+              </button>
+              <button
+                onClick={() => setActiveTab('signature')}
+                className={`flex-1 px-6 py-4 text-center font-medium transition-all ${
+                  activeTab === 'signature'
+                    ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                امضای دیجیتال
               </button>
             </nav>
           </div>
@@ -490,6 +548,36 @@ export default function ProfilePage() {
                   </svg>
                   <p className="text-lg">لاگ فعالیت‌ها به زودی اضافه می‌شود</p>
                 </div>
+              </div>
+            )}
+
+            {/* Signature Tab */}
+            {activeTab === 'signature' && (
+              <div className="space-y-6">
+                 <h2 className="text-2xl font-bold text-gray-800 mb-6">امضای دیجیتال</h2>
+                 <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-10 bg-gray-50">
+                    <div className="mb-6 w-64 h-32 bg-white border border-gray-200 flex items-center justify-center rounded-lg shadow-sm overflow-hidden">
+                        {signaturePreviewUrl ? (
+                            <img src={signaturePreviewUrl} alt="Signature" className="max-w-full max-h-full object-contain" />
+                        ) : (
+                            <span className="text-gray-400">تصویر امضا یافت نشد</span>
+                        )}
+                    </div>
+                    
+                    <div className="flex gap-4">
+                        <label className="cursor-pointer bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+                            انتخاب فایل
+                            <input type="file" className="hidden" accept="image/*" onChange={handleSignatureChange} />
+                        </label>
+                        {selectedSignature && (
+                            <button onClick={handleUploadSignature} className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition">
+                                آپلود و ذخیره
+                            </button>
+                        )}
+                    </div>
+                    <p className="mt-4 text-sm text-gray-500">فرمت‌های مجاز: JPG, PNG (حداکثر ۲ مگابایت)</p>
+                    <p className="text-xs text-gray-400 mt-1">از این امضا به صورت خودکار در نامه‌های رسمی استفاده خواهد شد.</p>
+                 </div>
               </div>
             )}
           </div>

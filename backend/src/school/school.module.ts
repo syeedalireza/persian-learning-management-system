@@ -9,6 +9,8 @@ import { Schedule } from './entities/schedule.entity';
 import { StudentGrade } from './entities/student-grade.entity';
 import { ClassEnrollment } from './entities/class-enrollment.entity';
 import { DisciplineLog } from './entities/discipline-log.entity';
+import { Lesson } from '../courses/entities/lesson.entity';
+import { SchoolSettings } from './entities/school-settings.entity';
 
 @Module({
     imports: [
@@ -19,7 +21,9 @@ import { DisciplineLog } from './entities/discipline-log.entity';
             Schedule, 
             StudentGrade, 
             ClassEnrollment,
-            DisciplineLog
+            DisciplineLog,
+            Lesson,
+            SchoolSettings
         ]),
     ],
     controllers: [SchoolController],

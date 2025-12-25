@@ -18,12 +18,20 @@ export declare class LessonsController {
         gradeLevelsCount: number;
     }>;
     findOne(id: string): Promise<import("./entities/lesson.entity").Lesson>;
+    getSchedules(id: string): Promise<import("../school/entities/schedule.entity").Schedule[]>;
     create(createLessonDto: CreateLessonDto): Promise<import("./entities/lesson.entity").Lesson>;
+    addSchedule(id: string, scheduleData: {
+        dayOfWeek: string;
+        startTime: string;
+        endTime: string;
+    }): Promise<import("../school/entities/schedule.entity").Schedule>;
     update(id: string, updateLessonDto: UpdateLessonDto): Promise<import("./entities/lesson.entity").Lesson>;
     remove(id: string): Promise<import("./entities/lesson.entity").Lesson>;
+    removeSchedule(lessonId: string, scheduleId: string): Promise<import("typeorm").DeleteResult>;
     duplicate(id: string, data: {
         gradeLevelId?: number;
         teacherId?: string;
+        classroomId?: string;
     }): Promise<import("./entities/lesson.entity").Lesson>;
     bulkDelete(body: {
         ids: string[];

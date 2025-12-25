@@ -30,10 +30,14 @@ let NoticesService = class NoticesService {
         return this.noticesRepository.save(notice);
     }
     async findAllPublic() {
-        return this.noticesRepository.find({
-            where: { isVisible: true },
-            order: { priority: 'DESC', createdAt: 'DESC' },
-        });
+        const now = new Date();
+        return this.noticesRepository.createQueryBuilder('notice')
+            .where('notice.isVisible = :isVisible', { isVisible: true })
+            .andWhere('(notice.startDate IS NULL OR notice.startDate <= :now)', { now })
+            .andWhere('(notice.endDate IS NULL OR notice.endDate >= :now)', { now })
+            .orderBy('notice.priority', 'DESC')
+            .addOrderBy('notice.createdAt', 'DESC')
+            .getMany();
     }
     async findAll() {
         return this.noticesRepository.find({

@@ -18,8 +18,9 @@ export declare class ArchivesService {
     createDocument(createDocumentDto: CreateDocumentDto, file: Express.Multer.File, user: User): Promise<Document>;
     findAllDocuments(query: any): Promise<Document[]>;
     findOneDocument(id: string): Promise<Document | null>;
+    removeDocument(id: string): Promise<import("typeorm").DeleteResult>;
     createFolder(createFolderDto: CreateFolderDto): Promise<ArchiveFolder>;
-    findAllFolders(): Promise<ArchiveFolder[]>;
+    findAllFolders(parentId?: string): Promise<ArchiveFolder[]>;
     createLocation(createLocationDto: CreateLocationDto): Promise<PhysicalLocation>;
     findAllLocations(): Promise<PhysicalLocation[]>;
     create(createArchiveDto: any, file: Express.Multer.File, user: User): Promise<Archive[]>;

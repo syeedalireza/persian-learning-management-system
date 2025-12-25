@@ -19,7 +19,7 @@ export class TeacherProfile {
     @Column()
     lastName: string;
 
-    @Column({ unique: true })
+    @Column({ unique: true, nullable: true })
     personnelCode: string;
 
     @Column()

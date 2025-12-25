@@ -14,6 +14,7 @@ const typeorm_1 = require("typeorm");
 let IndicatorBook = class IndicatorBook {
     id;
     year;
+    category;
     lastNumber;
     format;
 };
@@ -23,9 +24,13 @@ __decorate([
     __metadata("design:type", String)
 ], IndicatorBook.prototype, "id", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ unique: true }),
+    (0, typeorm_1.Column)(),
     __metadata("design:type", Number)
 ], IndicatorBook.prototype, "year", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ default: 'GENERAL' }),
+    __metadata("design:type", String)
+], IndicatorBook.prototype, "category", void 0);
 __decorate([
     (0, typeorm_1.Column)({ default: 0 }),
     __metadata("design:type", Number)
@@ -35,6 +40,7 @@ __decorate([
     __metadata("design:type", String)
 ], IndicatorBook.prototype, "format", void 0);
 exports.IndicatorBook = IndicatorBook = __decorate([
-    (0, typeorm_1.Entity)('indicator_books')
+    (0, typeorm_1.Entity)('indicator_books'),
+    (0, typeorm_1.Unique)(['year', 'category'])
 ], IndicatorBook);
 //# sourceMappingURL=indicator-book.entity.js.map

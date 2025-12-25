@@ -20,6 +20,9 @@ let TeacherProfile = class TeacherProfile {
     lastName;
     personnelCode;
     degree;
+    specialization;
+    createdAt;
+    updatedAt;
 };
 exports.TeacherProfile = TeacherProfile;
 __decorate([
@@ -44,13 +47,25 @@ __decorate([
     __metadata("design:type", String)
 ], TeacherProfile.prototype, "lastName", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ unique: true }),
+    (0, typeorm_1.Column)({ unique: true, nullable: true }),
     __metadata("design:type", String)
 ], TeacherProfile.prototype, "personnelCode", void 0);
 __decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", String)
 ], TeacherProfile.prototype, "degree", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], TeacherProfile.prototype, "specialization", void 0);
+__decorate([
+    (0, typeorm_1.CreateDateColumn)(),
+    __metadata("design:type", Date)
+], TeacherProfile.prototype, "createdAt", void 0);
+__decorate([
+    (0, typeorm_1.UpdateDateColumn)(),
+    __metadata("design:type", Date)
+], TeacherProfile.prototype, "updatedAt", void 0);
 exports.TeacherProfile = TeacherProfile = __decorate([
     (0, typeorm_1.Entity)('teacher_profiles')
 ], TeacherProfile);

@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import api from '../../../utils/api';
 import { 
-    Trash2, Plus, Eye, Edit2, Copy, BookOpen, Filter, Search,
-    Video, FileText, ClipboardList, Clock, Users, Award, Download
+    Trash2, Plus, Edit2, Copy, BookOpen, Search, School, Calendar, Clock, X
 } from 'lucide-react';
 
 interface GradeLevel {
@@ -14,22 +13,37 @@ interface GradeLevel {
 
 interface Teacher {
     id: string;
-    firstName: string;
-    lastName: string;
+    firstName?: string;
+    lastName?: string;
     email: string;
+    teacherProfile?: {
+        firstName: string;
+        lastName: string;
+        degree: string;
+        specialization?: string;
+    };
+}
+
+interface Classroom {
+    id: string;
+    title: string;
+    gradeLevel: GradeLevel;
+}
+
+interface Schedule {
+    id: string;
+    dayOfWeek: string;
+    startTime: string;
+    endTime: string;
 }
 
 interface Lesson {
     id: string;
     title: string;
     description?: string;
-    type: 'video' | 'quiz' | 'article';
-    contentUrl?: string;
-    textContent?: string;
-    durationMinutes: number;
-    isFreePreview: boolean;
     gradeLevel?: GradeLevel;
     teacher?: Teacher;
+    classroom?: Classroom;
     createdAt: string;
 }
 
@@ -44,24 +58,34 @@ interface Stats {
     gradeLevelsCount: number;
 }
 
-type LessonType = 'video' | 'quiz' | 'article';
+const DAYS_OF_WEEK = [
+    { key: 'SATURDAY', label: 'شنبه' },
+    { key: 'SUNDAY', label: 'یکشنبه' },
+    { key: 'MONDAY', label: 'دوشنبه' },
+    { key: 'TUESDAY', label: 'سه‌شنبه' },
+    { key: 'WEDNESDAY', label: 'چهارشنبه' },
+    { key: 'THURSDAY', label: 'پنجشنبه' },
+    { key: 'FRIDAY', label: 'جمعه' },
+];
 
 export default function LessonsManagement() {
     const [lessons, setLessons] = useState<Lesson[]>([]);
     const [stats, setStats] = useState<Stats | null>(null);
     const [gradeLevels, setGradeLevels] = useState<GradeLevel[]>([]);
     const [teachers, setTeachers] = useState<Teacher[]>([]);
+    const [classrooms, setClassrooms] = useState<Classroom[]>([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
+    const [showScheduleModal, setShowScheduleModal] = useState(false);
     const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
+    const [schedulingLesson, setSchedulingLesson] = useState<Lesson | null>(null);
+    const [lessonSchedules, setLessonSchedules] = useState<Schedule[]>([]);
     const [selectedLessons, setSelectedLessons] = useState<string[]>([]);
 
     // Filter states
     const [searchTerm, setSearchTerm] = useState('');
-    const [filterType, setFilterType] = useState<LessonType | 'all'>('all');
     const [filterGradeLevel, setFilterGradeLevel] = useState<number | 'all'>('all');
     const [filterTeacher, setFilterTeacher] = useState<string | 'all'>('all');
-    const [filterFree, setFilterFree] = useState<boolean | 'all'>('all');
     const [sortBy, setSortBy] = useState<string>('createdAt');
     const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
 
@@ -69,13 +93,16 @@ export default function LessonsManagement() {
     const [formData, setFormData] = useState({
         title: '',
         description: '',
-        type: 'video' as LessonType,
-        contentUrl: '',
-        textContent: '',
-        durationMinutes: 0,
-        isFreePreview: false,
         gradeLevelId: '',
         teacherId: '',
+        classroomId: '',
+    });
+
+    // Schedule form
+    const [scheduleForm, setScheduleForm] = useState({
+        dayOfWeek: '',
+        startTime: '',
+        endTime: '',
     });
 
     useEffect(() => {
@@ -84,7 +111,7 @@ export default function LessonsManagement() {
 
     useEffect(() => {
         fetchLessons();
-    }, [searchTerm, filterType, filterGradeLevel, filterTeacher, filterFree, sortBy, sortOrder]);
+    }, [searchTerm, filterGradeLevel, filterTeacher, sortBy, sortOrder]);
 
     const fetchData = async () => {
         try {
@@ -93,6 +120,7 @@ export default function LessonsManagement() {
                 fetchStats(),
                 fetchGradeLevels(),
                 fetchTeachers(),
+                fetchClassrooms(),
             ]);
         } catch (error) {
             console.error('Failed to fetch data', error);
@@ -104,10 +132,8 @@ export default function LessonsManagement() {
             setLoading(true);
             const params = new URLSearchParams();
             if (searchTerm) params.append('search', searchTerm);
-            if (filterType !== 'all') params.append('type', filterType);
             if (filterGradeLevel !== 'all') params.append('gradeLevelId', filterGradeLevel.toString());
             if (filterTeacher !== 'all') params.append('teacherId', filterTeacher);
-            if (filterFree !== 'all') params.append('isFreePreview', filterFree.toString());
             params.append('sortBy', sortBy);
             params.append('sortOrder', sortOrder);
 
@@ -115,7 +141,6 @@ export default function LessonsManagement() {
             setLessons(response.data);
         } catch (error) {
             console.error('Failed to fetch lessons', error);
-            alert('خطا در دریافت لیست درس‌ها');
         } finally {
             setLoading(false);
         }
@@ -137,7 +162,6 @@ export default function LessonsManagement() {
         } catch (error: any) {
             console.error('Failed to fetch grade levels', error);
             setGradeLevels([]);
-            // Don't show alert for this, it's optional data
         }
     };
 
@@ -148,7 +172,26 @@ export default function LessonsManagement() {
         } catch (error: any) {
             console.error('Failed to fetch teachers', error);
             setTeachers([]);
-            // Don't show alert for this, it's optional data
+        }
+    };
+
+    const fetchClassrooms = async () => {
+        try {
+            const response = await api.get('/school/classrooms');
+            setClassrooms(response.data || []);
+        } catch (error: any) {
+            console.error('Failed to fetch classrooms', error);
+            setClassrooms([]);
+        }
+    };
+
+    const fetchLessonSchedules = async (lessonId: string) => {
+        try {
+            const response = await api.get(`/lessons/${lessonId}/schedules`);
+            setLessonSchedules(response.data || []);
+        } catch (error) {
+            console.error('Failed to fetch schedules', error);
+            setLessonSchedules([]);
         }
     };
 
@@ -162,9 +205,11 @@ export default function LessonsManagement() {
 
         try {
             const payload = {
-                ...formData,
+                title: formData.title,
+                description: formData.description || undefined,
                 gradeLevelId: formData.gradeLevelId ? parseInt(formData.gradeLevelId) : undefined,
                 teacherId: formData.teacherId || undefined,
+                classroomId: formData.classroomId || undefined,
             };
 
             if (editingLesson) {
@@ -184,26 +229,61 @@ export default function LessonsManagement() {
         }
     };
 
+    const handleScheduleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (!scheduleForm.dayOfWeek || !scheduleForm.startTime || !scheduleForm.endTime) {
+            alert('لطفاً تمام فیلدها را پر کنید');
+            return;
+        }
+
+        if (!schedulingLesson) return;
+
+        try {
+            await api.post(`/lessons/${schedulingLesson.id}/schedules`, scheduleForm);
+            alert('برنامه با موفقیت اضافه شد');
+            setScheduleForm({ dayOfWeek: '', startTime: '', endTime: '' });
+            fetchLessonSchedules(schedulingLesson.id);
+        } catch (error: any) {
+            console.error('Failed to add schedule', error);
+            alert(error.response?.data?.message || 'خطا در افزودن برنامه');
+        }
+    };
+
+    const handleDeleteSchedule = async (scheduleId: string) => {
+        if (!confirm('آیا از حذف این برنامه اطمینان دارید؟')) return;
+        if (!schedulingLesson) return;
+
+        try {
+            await api.delete(`/lessons/${schedulingLesson.id}/schedules/${scheduleId}`);
+            alert('برنامه با موفقیت حذف شد');
+            fetchLessonSchedules(schedulingLesson.id);
+        } catch (error) {
+            console.error('Failed to delete schedule', error);
+            alert('خطا در حذف برنامه');
+        }
+    };
+
+    const openScheduleModal = async (lesson: Lesson) => {
+        setSchedulingLesson(lesson);
+        await fetchLessonSchedules(lesson.id);
+        setShowScheduleModal(true);
+    };
+
     const handleEdit = (lesson: Lesson) => {
         setEditingLesson(lesson);
         setFormData({
             title: lesson.title,
             description: lesson.description || '',
-            type: lesson.type,
-            contentUrl: lesson.contentUrl || '',
-            textContent: lesson.textContent || '',
-            durationMinutes: lesson.durationMinutes,
-            isFreePreview: lesson.isFreePreview,
             gradeLevelId: lesson.gradeLevel?.id.toString() || '',
             teacherId: lesson.teacher?.id || '',
+            classroomId: lesson.classroom?.id || '',
         });
         setShowModal(true);
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('آیا از حذف این درس اطمینان دارید؟')) {
-            return;
-        }
+        if (!confirm('آیا از حذف این درس اطمینان دارید؟')) return;
 
         try {
             await api.delete(`/lessons/${id}`);
@@ -220,6 +300,7 @@ export default function LessonsManagement() {
             await api.post(`/lessons/${lesson.id}/duplicate`, {
                 gradeLevelId: lesson.gradeLevel?.id,
                 teacherId: lesson.teacher?.id,
+                classroomId: lesson.classroom?.id,
             });
             alert('درس با موفقیت کپی شد');
             fetchData();
@@ -235,9 +316,7 @@ export default function LessonsManagement() {
             return;
         }
 
-        if (!confirm(`آیا از حذف ${selectedLessons.length} درس انتخاب شده اطمینان دارید؟`)) {
-            return;
-        }
+        if (!confirm(`آیا از حذف ${selectedLessons.length} درس انتخاب شده اطمینان دارید؟`)) return;
 
         try {
             await api.delete('/lessons/bulk', { data: { ids: selectedLessons } });
@@ -254,13 +333,9 @@ export default function LessonsManagement() {
         setFormData({
             title: '',
             description: '',
-            type: 'video',
-            contentUrl: '',
-            textContent: '',
-            durationMinutes: 0,
-            isFreePreview: false,
             gradeLevelId: '',
             teacherId: '',
+            classroomId: '',
         });
         setEditingLesson(null);
     };
@@ -284,20 +359,8 @@ export default function LessonsManagement() {
         }
     };
 
-    const getLessonIcon = (type: LessonType) => {
-        switch (type) {
-            case 'video': return <Video size={18} className="text-blue-600" />;
-            case 'quiz': return <ClipboardList size={18} className="text-purple-600" />;
-            case 'article': return <FileText size={18} className="text-green-600" />;
-        }
-    };
-
-    const getLessonTypeLabel = (type: LessonType) => {
-        switch (type) {
-            case 'video': return 'ویدیو';
-            case 'quiz': return 'آزمون';
-            case 'article': return 'مقاله';
-        }
+    const getScheduleForDay = (dayKey: string) => {
+        return lessonSchedules.find(s => s.dayOfWeek === dayKey);
     };
 
     if (loading && !stats) {
@@ -327,7 +390,7 @@ export default function LessonsManagement() {
 
             {/* Stats */}
             {stats && (
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
                         <div className="flex items-center justify-between mb-2">
                             <BookOpen size={20} className="text-blue-600" />
@@ -337,49 +400,21 @@ export default function LessonsManagement() {
                     </div>
                     <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
                         <div className="flex items-center justify-between mb-2">
-                            <Video size={20} className="text-blue-600" />
+                            <School size={20} className="text-purple-600" />
                         </div>
-                        <p className="text-2xl font-bold text-gray-800">{stats.videoCount}</p>
-                        <p className="text-xs text-gray-500">ویدیوها</p>
+                        <p className="text-2xl font-bold text-gray-800">{classrooms.length}</p>
+                        <p className="text-xs text-gray-500">کلاس‌ها</p>
                     </div>
                     <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
                         <div className="flex items-center justify-between mb-2">
-                            <ClipboardList size={20} className="text-purple-600" />
-                        </div>
-                        <p className="text-2xl font-bold text-gray-800">{stats.quizCount}</p>
-                        <p className="text-xs text-gray-500">آزمون‌ها</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
-                        <div className="flex items-center justify-between mb-2">
-                            <FileText size={20} className="text-green-600" />
-                        </div>
-                        <p className="text-2xl font-bold text-gray-800">{stats.articleCount}</p>
-                        <p className="text-xs text-gray-500">مقاله‌ها</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
-                        <div className="flex items-center justify-between mb-2">
-                            <Users size={20} className="text-orange-600" />
+                            <Clock size={20} className="text-orange-600" />
                         </div>
                         <p className="text-2xl font-bold text-gray-800">{stats.teachersCount}</p>
                         <p className="text-xs text-gray-500">معلم‌ها</p>
                     </div>
                     <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
                         <div className="flex items-center justify-between mb-2">
-                            <Clock size={20} className="text-indigo-600" />
-                        </div>
-                        <p className="text-2xl font-bold text-gray-800">{stats.totalDurationHours}</p>
-                        <p className="text-xs text-gray-500">ساعت محتوا</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
-                        <div className="flex items-center justify-between mb-2">
-                            <Download size={20} className="text-green-600" />
-                        </div>
-                        <p className="text-2xl font-bold text-gray-800">{stats.freeLessons}</p>
-                        <p className="text-xs text-gray-500">رایگان</p>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
-                        <div className="flex items-center justify-between mb-2">
-                            <Award size={20} className="text-yellow-600" />
+                            <Calendar size={20} className="text-green-600" />
                         </div>
                         <p className="text-2xl font-bold text-gray-800">{stats.gradeLevelsCount}</p>
                         <p className="text-xs text-gray-500">پایه‌ها</p>
@@ -389,8 +424,8 @@ export default function LessonsManagement() {
 
             {/* Filters */}
             <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                    <div className="lg:col-span-2">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="md:col-span-2">
                         <div className="relative">
                             <Search size={18} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                             <input
@@ -402,16 +437,6 @@ export default function LessonsManagement() {
                             />
                         </div>
                     </div>
-                    <select
-                        value={filterType}
-                        onChange={(e) => setFilterType(e.target.value as LessonType | 'all')}
-                        className="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        <option value="all">همه انواع</option>
-                        <option value="video">ویدیو</option>
-                        <option value="quiz">آزمون</option>
-                        <option value="article">مقاله</option>
-                    </select>
                     <select
                         value={filterGradeLevel}
                         onChange={(e) => setFilterGradeLevel(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
@@ -428,39 +453,15 @@ export default function LessonsManagement() {
                         className="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                         <option value="all">همه معلم‌ها</option>
-                        {teachers.map(teacher => (
-                            <option key={teacher.id} value={teacher.id}>
-                                {teacher.firstName} {teacher.lastName}
-                            </option>
-                        ))}
-                    </select>
-                    <select
-                        value={filterFree.toString()}
-                        onChange={(e) => setFilterFree(e.target.value === 'all' ? 'all' : e.target.value === 'true')}
-                        className="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        <option value="all">همه وضعیت‌ها</option>
-                        <option value="true">رایگان</option>
-                        <option value="false">محدود</option>
-                    </select>
-                </div>
-                <div className="flex items-center gap-4 mt-4">
-                    <select
-                        value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value)}
-                        className="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        <option value="createdAt">تاریخ ایجاد</option>
-                        <option value="title">عنوان</option>
-                        <option value="durationMinutes">مدت زمان</option>
-                    </select>
-                    <select
-                        value={sortOrder}
-                        onChange={(e) => setSortOrder(e.target.value as 'ASC' | 'DESC')}
-                        className="px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        <option value="DESC">نزولی</option>
-                        <option value="ASC">صعودی</option>
+                        {teachers.map(teacher => {
+                            const firstName = teacher.teacherProfile?.firstName || teacher.firstName || '';
+                            const lastName = teacher.teacherProfile?.lastName || teacher.lastName || '';
+                            return (
+                                <option key={teacher.id} value={teacher.id}>
+                                    {firstName} {lastName}
+                                </option>
+                            );
+                        })}
                     </select>
                 </div>
             </div>
@@ -505,11 +506,9 @@ export default function LessonsManagement() {
                                         />
                                     </th>
                                     <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">عنوان</th>
-                                    <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">نوع</th>
                                     <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">پایه</th>
+                                    <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">کلاس</th>
                                     <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">معلم</th>
-                                    <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">مدت زمان</th>
-                                    <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">وضعیت</th>
                                     <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">تاریخ</th>
                                     <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">عملیات</th>
                                 </tr>
@@ -534,34 +533,20 @@ export default function LessonsManagement() {
                                             </div>
                                         </td>
                                         <td className="px-4 py-3">
-                                            <div className="flex items-center gap-2">
-                                                {getLessonIcon(lesson.type)}
-                                                <span className="text-sm text-gray-700">{getLessonTypeLabel(lesson.type)}</span>
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">
                                             <span className="text-sm text-gray-700">
                                                 {lesson.gradeLevel?.title || '-'}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3">
                                             <span className="text-sm text-gray-700">
-                                                {lesson.teacher ? `${lesson.teacher.firstName} ${lesson.teacher.lastName}` : '-'}
+                                                {lesson.classroom?.title || '-'}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3">
-                                            <div className="flex items-center gap-1 text-sm text-gray-700">
-                                                <Clock size={14} />
-                                                {lesson.durationMinutes} دقیقه
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                                                lesson.isFreePreview 
-                                                    ? 'bg-green-100 text-green-700' 
-                                                    : 'bg-gray-100 text-gray-700'
-                                            }`}>
-                                                {lesson.isFreePreview ? '🆓 رایگان' : '🔒 محدود'}
+                                            <span className="text-sm text-gray-700">
+                                                {lesson.teacher ? 
+                                                    `${lesson.teacher.teacherProfile?.firstName || lesson.teacher.firstName || ''} ${lesson.teacher.teacherProfile?.lastName || lesson.teacher.lastName || ''}`.trim() || '-'
+                                                    : '-'}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3">
@@ -571,6 +556,13 @@ export default function LessonsManagement() {
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-2">
+                                                <button
+                                                    onClick={() => openScheduleModal(lesson)}
+                                                    className="p-1.5 text-purple-600 hover:bg-purple-50 rounded transition-colors"
+                                                    title="برنامه هفتگی"
+                                                >
+                                                    <Calendar size={16} />
+                                                </button>
                                                 <button
                                                     onClick={() => handleEdit(lesson)}
                                                     className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
@@ -602,7 +594,7 @@ export default function LessonsManagement() {
                 )}
             </div>
 
-            {/* Modal */}
+            {/* Lesson Create/Edit Modal */}
             {showModal && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
                     <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
@@ -647,47 +639,6 @@ export default function LessonsManagement() {
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    نوع درس <span className="text-red-500">*</span>
-                                </label>
-                                <div className="flex gap-4">
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="radio"
-                                            value="video"
-                                            checked={formData.type === 'video'}
-                                            onChange={(e) => setFormData({ ...formData, type: e.target.value as LessonType })}
-                                            className="text-blue-600"
-                                        />
-                                        <Video size={18} />
-                                        <span>ویدیو</span>
-                                    </label>
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="radio"
-                                            value="quiz"
-                                            checked={formData.type === 'quiz'}
-                                            onChange={(e) => setFormData({ ...formData, type: e.target.value as LessonType })}
-                                            className="text-purple-600"
-                                        />
-                                        <ClipboardList size={18} />
-                                        <span>آزمون</span>
-                                    </label>
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="radio"
-                                            value="article"
-                                            checked={formData.type === 'article'}
-                                            onChange={(e) => setFormData({ ...formData, type: e.target.value as LessonType })}
-                                            className="text-green-600"
-                                        />
-                                        <FileText size={18} />
-                                        <span>مقاله</span>
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
                                     پایه تحصیلی
                                 </label>
                                 <select
@@ -712,82 +663,34 @@ export default function LessonsManagement() {
                                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 >
                                     <option value="">انتخاب کنید</option>
-                                    {teachers.map(teacher => (
-                                        <option key={teacher.id} value={teacher.id}>
-                                            {teacher.firstName} {teacher.lastName}
-                                        </option>
-                                    ))}
+                                    {teachers.map(teacher => {
+                                        const firstName = teacher.teacherProfile?.firstName || teacher.firstName || '';
+                                        const lastName = teacher.teacherProfile?.lastName || teacher.lastName || '';
+                                        return (
+                                            <option key={teacher.id} value={teacher.id}>
+                                                {firstName} {lastName}
+                                            </option>
+                                        );
+                                    })}
                                 </select>
                             </div>
 
-                            {formData.type === 'video' && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        URL ویدیو
-                                    </label>
-                                    <input
-                                        type="url"
-                                        value={formData.contentUrl}
-                                        onChange={(e) => setFormData({ ...formData, contentUrl: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        placeholder="https://..."
-                                    />
-                                </div>
-                            )}
-
-                            {formData.type === 'article' && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        متن مقاله
-                                    </label>
-                                    <textarea
-                                        value={formData.textContent}
-                                        onChange={(e) => setFormData({ ...formData, textContent: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        rows={6}
-                                    />
-                                </div>
-                            )}
-
-                            {formData.type === 'quiz' && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        URL یا محتوای آزمون
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={formData.contentUrl}
-                                        onChange={(e) => setFormData({ ...formData, contentUrl: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                            )}
-
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    مدت زمان (دقیقه)
+                                    کلاس
                                 </label>
-                                <input
-                                    type="number"
-                                    value={formData.durationMinutes}
-                                    onChange={(e) => setFormData({ ...formData, durationMinutes: parseInt(e.target.value) || 0 })}
+                                <select
+                                    value={formData.classroomId}
+                                    onChange={(e) => setFormData({ ...formData, classroomId: e.target.value })}
                                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    min="0"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="flex items-center gap-2 cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.isFreePreview}
-                                        onChange={(e) => setFormData({ ...formData, isFreePreview: e.target.checked })}
-                                        className="rounded border-gray-300"
-                                    />
-                                    <span className="text-sm font-medium text-gray-700">
-                                        این درس رایگان است (پیش‌نمایش رایگان)
-                                    </span>
-                                </label>
+                                >
+                                    <option value="">انتخاب کنید</option>
+                                    {classrooms.map(classroom => (
+                                        <option key={classroom.id} value={classroom.id}>
+                                            {classroom.title} - {classroom.gradeLevel?.title}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
                             <div className="flex items-center gap-3 pt-4 border-t border-gray-200">
@@ -806,6 +709,113 @@ export default function LessonsManagement() {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Weekly Schedule Modal */}
+            {showScheduleModal && schedulingLesson && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+                            <div>
+                                <h3 className="text-xl font-bold text-gray-800">برنامه هفتگی درس</h3>
+                                <p className="text-sm text-gray-500 mt-1">{schedulingLesson.title}</p>
+                            </div>
+                            <button
+                                onClick={() => setShowScheduleModal(false)}
+                                className="text-gray-400 hover:text-gray-600"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <div className="p-6 space-y-6">
+                            {/* Weekly Calendar View */}
+                            <div className="grid grid-cols-7 gap-2">
+                                {DAYS_OF_WEEK.map(day => {
+                                    const schedule = getScheduleForDay(day.key);
+                                    return (
+                                        <div key={day.key} className="border border-gray-200 rounded-lg overflow-hidden">
+                                            <div className="bg-blue-50 p-2 text-center border-b border-gray-200">
+                                                <p className="text-sm font-semibold text-gray-700">{day.label}</p>
+                                            </div>
+                                            <div className="p-3 min-h-[100px]">
+                                                {schedule ? (
+                                                    <div className="bg-green-50 border border-green-200 rounded p-2 relative">
+                                                        <button
+                                                            onClick={() => handleDeleteSchedule(schedule.id)}
+                                                            className="absolute top-1 left-1 text-red-500 hover:text-red-700"
+                                                        >
+                                                            <X size={14} />
+                                                        </button>
+                                                        <p className="text-xs font-medium text-green-900">
+                                                            {schedule.startTime.substring(0, 5)}
+                                                        </p>
+                                                        <p className="text-xs text-green-700">تا</p>
+                                                        <p className="text-xs font-medium text-green-900">
+                                                            {schedule.endTime.substring(0, 5)}
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-xs text-gray-400 text-center">بدون برنامه</p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Add Schedule Form */}
+                            <div className="border-t border-gray-200 pt-6">
+                                <h4 className="text-lg font-semibold text-gray-800 mb-4">افزودن برنامه جدید</h4>
+                                <form onSubmit={handleScheduleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">روز هفته</label>
+                                        <select
+                                            value={scheduleForm.dayOfWeek}
+                                            onChange={(e) => setScheduleForm({ ...scheduleForm, dayOfWeek: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            required
+                                        >
+                                            <option value="">انتخاب کنید</option>
+                                            {DAYS_OF_WEEK.map(day => (
+                                                <option key={day.key} value={day.key}>{day.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">ساعت شروع</label>
+                                        <input
+                                            type="time"
+                                            value={scheduleForm.startTime}
+                                            onChange={(e) => setScheduleForm({ ...scheduleForm, startTime: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">ساعت پایان</label>
+                                        <input
+                                            type="time"
+                                            value={scheduleForm.endTime}
+                                            onChange={(e) => setScheduleForm({ ...scheduleForm, endTime: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="flex items-end">
+                                        <button
+                                            type="submit"
+                                            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                                        >
+                                            <Plus size={18} />
+                                            افزودن
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}

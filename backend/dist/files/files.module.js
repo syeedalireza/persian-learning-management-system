@@ -8,15 +8,20 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FilesModule = void 0;
 const common_1 = require("@nestjs/common");
+const typeorm_1 = require("@nestjs/typeorm");
 const files_service_1 = require("./files.service");
 const files_controller_1 = require("./files.controller");
 const config_1 = require("@nestjs/config");
+const file_entity_1 = require("./entities/file.entity");
 let FilesModule = class FilesModule {
 };
 exports.FilesModule = FilesModule;
 exports.FilesModule = FilesModule = __decorate([
     (0, common_1.Module)({
-        imports: [config_1.ConfigModule],
+        imports: [
+            config_1.ConfigModule,
+            typeorm_1.TypeOrmModule.forFeature([file_entity_1.FileEntity]),
+        ],
         controllers: [files_controller_1.FilesController],
         providers: [files_service_1.FilesService],
         exports: [files_service_1.FilesService],

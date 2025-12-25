@@ -54,6 +54,8 @@ const user_entity_1 = require("./entities/user.entity");
 const bcrypt = __importStar(require("bcrypt"));
 const role_enum_1 = require("../common/enums/role.enum");
 const config_1 = require("@nestjs/config");
+const student_profile_entity_1 = require("./entities/student-profile.entity");
+const XLSX = __importStar(require("xlsx"));
 let UsersService = UsersService_1 = class UsersService {
     usersRepository;
     configService;
@@ -152,6 +154,112 @@ let UsersService = UsersService_1 = class UsersService {
         });
         return this.usersRepository.save(newUser);
     }
+    async createStudent(createStudentDto) {
+        const { nationalCode, firstName, lastName, fatherName, password, phone, parentPhone, address, major, studentCode, classroomId, gender } = createStudentDto;
+        const existingUser = await this.usersRepository.findOne({ where: { nationalCode } });
+        if (existingUser) {
+            throw new common_1.BadRequestException('کاربری با این کد ملی وجود دارد');
+        }
+        const salt = await bcrypt.genSalt(10);
+        const passwordHash = await bcrypt.hash(password || nationalCode, salt);
+        const user = new user_entity_1.User();
+        user.nationalCode = nationalCode;
+        user.email = `${nationalCode}@student.local`;
+        user.firstName = firstName;
+        user.lastName = lastName;
+        user.phone = phone;
+        user.address = address || '';
+        user.passwordHash = passwordHash;
+        user.roles = [role_enum_1.Role.STUDENT];
+        user.isActive = true;
+        if (classroomId) {
+            user.classroom = { id: classroomId };
+        }
+        const profile = new student_profile_entity_1.StudentProfile();
+        profile.firstName = firstName;
+        profile.lastName = lastName;
+        profile.fatherName = fatherName;
+        profile.major = major;
+        profile.parentPhone = parentPhone;
+        profile.studentCode = studentCode || nationalCode;
+        user.studentProfile = profile;
+        return this.usersRepository.save(user);
+    }
+    async findAllStudents(query) {
+        const { page = 1, limit = 10, search, classroomId, gradeLevelId } = query;
+        const skip = (page - 1) * limit;
+        const qb = this.usersRepository.createQueryBuilder('user')
+            .leftJoinAndSelect('user.studentProfile', 'studentProfile')
+            .leftJoinAndSelect('user.classroom', 'classroom')
+            .leftJoinAndSelect('classroom.gradeLevel', 'gradeLevel')
+            .where('user.roles LIKE :role', { role: `%${role_enum_1.Role.STUDENT}%` })
+            .orderBy('user.createdAt', 'DESC');
+        if (search) {
+            qb.andWhere('(user.firstName LIKE :search OR user.lastName LIKE :search OR user.nationalCode LIKE :search)', { search: `%${search}%` });
+        }
+        if (classroomId) {
+            qb.andWhere('classroom.id = :classroomId', { classroomId });
+        }
+        if (gradeLevelId) {
+            qb.andWhere('gradeLevel.id = :gradeLevelId', { gradeLevelId });
+        }
+        const [items, total] = await qb.take(limit).skip(skip).getManyAndCount();
+        return {
+            items,
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit)
+        };
+    }
+    async importStudents(fileBuffer) {
+        const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        const results = {
+            total: rows.length,
+            success: 0,
+            failed: 0,
+            errors: []
+        };
+        for (const [index, row] of rows.entries()) {
+            try {
+                const rowData = row;
+                if (!rowData['NationalCode'] || !rowData['FirstName'] || !rowData['LastName']) {
+                    throw new Error('اطلاعات ضروری (کد ملی، نام، نام خانوادگی) ناقص است');
+                }
+                const createDto = {
+                    nationalCode: String(rowData['NationalCode']),
+                    firstName: String(rowData['FirstName']),
+                    lastName: String(rowData['LastName']),
+                    fatherName: String(rowData['FatherName'] || '-'),
+                    major: String(rowData['Major'] || 'عمومی'),
+                    studentCode: String(rowData['StudentCode'] || rowData['NationalCode']),
+                    parentPhone: String(rowData['ParentPhone'] || ''),
+                    phone: String(rowData['Phone'] || ''),
+                    address: String(rowData['Address'] || ''),
+                };
+                await this.createStudent(createDto);
+                results.success++;
+            }
+            catch (error) {
+                results.failed++;
+                const errorMsg = error.message || 'خطای ناشناخته';
+                results.errors.push(`ردیف ${index + 2}: ${errorMsg} (کد ملی: ${row['NationalCode']})`);
+            }
+        }
+        return results;
+    }
+    async assignStudentsToClass(dto) {
+        const { studentIds, classroomId } = dto;
+        await this.usersRepository.createQueryBuilder()
+            .update(user_entity_1.User)
+            .set({ classroom: { id: classroomId } })
+            .where("id IN (:...ids)", { ids: studentIds })
+            .execute();
+        return { message: 'Students assigned successfully' };
+    }
     async update(id, updateData) {
         await this.usersRepository.update(id, updateData);
         const user = await this.findOneById(id);
@@ -163,10 +271,14 @@ let UsersService = UsersService_1 = class UsersService {
     async findAll(role) {
         if (role) {
             return this.usersRepository.createQueryBuilder('user')
-                .where(':role = ANY(user.roles)', { role })
+                .leftJoinAndSelect('user.teacherProfile', 'teacherProfile')
+                .leftJoinAndSelect('user.studentProfile', 'studentProfile')
+                .where('user.roles LIKE :role', { role: `%${role}%` })
                 .getMany();
         }
-        return this.usersRepository.find();
+        return this.usersRepository.find({
+            relations: ['teacherProfile', 'studentProfile'],
+        });
     }
     async updateProfile(userId, updateProfileDto) {
         const user = await this.findOneById(userId);

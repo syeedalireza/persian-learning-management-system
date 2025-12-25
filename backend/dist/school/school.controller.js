@@ -14,6 +14,9 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SchoolController = void 0;
 const common_1 = require("@nestjs/common");
+const platform_express_1 = require("@nestjs/platform-express");
+const multer_1 = require("multer");
+const path_1 = require("path");
 const school_service_1 = require("./school.service");
 const create_grade_level_dto_1 = require("./dto/create-grade-level.dto");
 const update_grade_level_dto_1 = require("./dto/update-grade-level.dto");
@@ -33,8 +36,32 @@ let SchoolController = class SchoolController {
     constructor(schoolService) {
         this.schoolService = schoolService;
     }
+    async getSettings() {
+        return this.schoolService.getSettings();
+    }
+    async updateSettings(settings) {
+        const results = [];
+        for (const [key, value] of Object.entries(settings)) {
+            results.push(await this.schoolService.updateSetting(key, value));
+        }
+        return results;
+    }
+    async uploadLogo(file) {
+        if (!file) {
+            throw new common_1.BadRequestException('File not found');
+        }
+        const logoUrl = `/uploads/school/${file.filename}`;
+        await this.schoolService.updateSetting('logoUrl', logoUrl);
+        return {
+            message: 'Logo uploaded successfully',
+            logoUrl,
+        };
+    }
     createDisciplineLog(createDisciplineLogDto) {
         return this.schoolService.createDisciplineLog(createDisciplineLogDto);
+    }
+    findStudentDiscipline(studentId) {
+        return this.schoolService.findStudentDisciplineLogs(studentId);
     }
     createAcademicYear(createAcademicYearDto) {
         return this.schoolService.createAcademicYear(createAcademicYearDto);
@@ -94,6 +121,9 @@ let SchoolController = class SchoolController {
     findSchedulesByClassroom(classroomId) {
         return this.schoolService.findSchedulesByClassroom(classroomId);
     }
+    findStudentSchedule(studentId) {
+        return this.schoolService.findStudentSchedule(studentId);
+    }
     removeSchedule(id) {
         return this.schoolService.removeSchedule(id);
     }
@@ -124,6 +154,46 @@ let SchoolController = class SchoolController {
 };
 exports.SchoolController = SchoolController;
 __decorate([
+    (0, common_1.Get)('settings'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], SchoolController.prototype, "getSettings", null);
+__decorate([
+    (0, common_1.Patch)('settings'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], SchoolController.prototype, "updateSettings", null);
+__decorate([
+    (0, common_1.Post)('settings/logo'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file', {
+        storage: (0, multer_1.diskStorage)({
+            destination: './uploads/school',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+                cb(null, `logo-${uniqueSuffix}${(0, path_1.extname)(file.originalname)}`);
+            },
+        }),
+        fileFilter: (req, file, cb) => {
+            if (!file.originalname.match(/\.(jpg|jpeg|png|gif|svg)$/)) {
+                return cb(new common_1.BadRequestException('Only image files are allowed'), false);
+            }
+            cb(null, true);
+        },
+        limits: {
+            fileSize: 2 * 1024 * 1024,
+        },
+    })),
+    __param(0, (0, common_1.UploadedFile)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], SchoolController.prototype, "uploadLogo", null);
+__decorate([
     (0, common_1.Post)('discipline'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER, role_enum_1.Role.MANAGER),
     __param(0, (0, common_1.Body)()),
@@ -131,6 +201,14 @@ __decorate([
     __metadata("design:paramtypes", [create_discipline_log_dto_1.CreateDisciplineLogDto]),
     __metadata("design:returntype", void 0)
 ], SchoolController.prototype, "createDisciplineLog", null);
+__decorate([
+    (0, common_1.Get)('discipline/student/:studentId'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER, role_enum_1.Role.MANAGER, role_enum_1.Role.STUDENT),
+    __param(0, (0, common_1.Param)('studentId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], SchoolController.prototype, "findStudentDiscipline", null);
 __decorate([
     (0, common_1.Post)('academic-years'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
@@ -275,6 +353,14 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], SchoolController.prototype, "findSchedulesByClassroom", null);
+__decorate([
+    (0, common_1.Get)('schedules/student/:studentId'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER, role_enum_1.Role.STUDENT),
+    __param(0, (0, common_1.Param)('studentId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], SchoolController.prototype, "findStudentSchedule", null);
 __decorate([
     (0, common_1.Delete)('schedules/:id'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER),

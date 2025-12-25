@@ -14,6 +14,9 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SecretariatController = void 0;
 const common_1 = require("@nestjs/common");
+const platform_express_1 = require("@nestjs/platform-express");
+const multer_1 = require("multer");
+const path_1 = require("path");
 const secretariat_service_1 = require("./secretariat.service");
 const create_letter_dto_1 = require("./dto/create-letter.dto");
 const update_letter_dto_1 = require("./dto/update-letter.dto");
@@ -48,6 +51,21 @@ let SecretariatController = class SecretariatController {
     }
     remove(id) {
         return this.secretariatService.remove(id);
+    }
+    createTemplate(body) {
+        return this.secretariatService.createTemplate(body);
+    }
+    findAllTemplates() {
+        return this.secretariatService.findAllTemplates();
+    }
+    deleteTemplate(id) {
+        return this.secretariatService.deleteTemplate(id);
+    }
+    addAttachment(id, file) {
+        return this.secretariatService.addAttachment(id, file);
+    }
+    getAttachments(id) {
+        return this.secretariatService.getAttachments(id);
     }
     createRequest(createRequestDto, req) {
         return this.secretariatService.createRequest(createRequestDto, req.user.userId);
@@ -122,6 +140,55 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], SecretariatController.prototype, "remove", null);
+__decorate([
+    (0, common_1.Post)('templates'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], SecretariatController.prototype, "createTemplate", null);
+__decorate([
+    (0, common_1.Get)('templates'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER, role_enum_1.Role.TEACHER),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], SecretariatController.prototype, "findAllTemplates", null);
+__decorate([
+    (0, common_1.Delete)('templates/:id'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], SecretariatController.prototype, "deleteTemplate", null);
+__decorate([
+    (0, common_1.Post)(':id/attachments'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file', {
+        storage: (0, multer_1.diskStorage)({
+            destination: './uploads/letters',
+            filename: (req, file, cb) => {
+                const randomName = Array(32).fill(null).map(() => (Math.round(Math.random() * 16)).toString(16)).join('');
+                return cb(null, `${randomName}${(0, path_1.extname)(file.originalname)}`);
+            }
+        })
+    })),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.UploadedFile)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], SecretariatController.prototype, "addAttachment", null);
+__decorate([
+    (0, common_1.Get)(':id/attachments'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER, role_enum_1.Role.TEACHER),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], SecretariatController.prototype, "getAttachments", null);
 __decorate([
     (0, common_1.Post)('requests'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER, role_enum_1.Role.TEACHER),

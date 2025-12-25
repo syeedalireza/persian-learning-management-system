@@ -19,22 +19,29 @@ const typeorm_2 = require("typeorm");
 const lesson_entity_1 = require("./entities/lesson.entity");
 const section_entity_1 = require("./entities/section.entity");
 const grade_level_entity_1 = require("../school/entities/grade-level.entity");
+const classroom_entity_1 = require("../school/entities/classroom.entity");
+const schedule_entity_1 = require("../school/entities/schedule.entity");
 const user_entity_1 = require("../users/entities/user.entity");
 let LessonsService = class LessonsService {
     lessonsRepository;
     sectionsRepository;
     gradeLevelsRepository;
+    classroomsRepository;
+    schedulesRepository;
     usersRepository;
-    constructor(lessonsRepository, sectionsRepository, gradeLevelsRepository, usersRepository) {
+    constructor(lessonsRepository, sectionsRepository, gradeLevelsRepository, classroomsRepository, schedulesRepository, usersRepository) {
         this.lessonsRepository = lessonsRepository;
         this.sectionsRepository = sectionsRepository;
         this.gradeLevelsRepository = gradeLevelsRepository;
+        this.classroomsRepository = classroomsRepository;
+        this.schedulesRepository = schedulesRepository;
         this.usersRepository = usersRepository;
     }
     async findAll(filters) {
         const query = this.lessonsRepository.createQueryBuilder('lesson')
             .leftJoinAndSelect('lesson.gradeLevel', 'gradeLevel')
             .leftJoinAndSelect('lesson.teacher', 'teacher')
+            .leftJoinAndSelect('lesson.classroom', 'classroom')
             .leftJoinAndSelect('lesson.section', 'section');
         if (filters.search) {
             query.andWhere('lesson.title LIKE :search', { search: `%${filters.search}%` });
@@ -59,7 +66,7 @@ let LessonsService = class LessonsService {
     async findOne(id) {
         const lesson = await this.lessonsRepository.findOne({
             where: { id },
-            relations: ['gradeLevel', 'teacher', 'section'],
+            relations: ['gradeLevel', 'teacher', 'classroom', 'section'],
         });
         if (!lesson) {
             throw new common_1.NotFoundException('درس یافت نشد');
@@ -70,18 +77,10 @@ let LessonsService = class LessonsService {
         const lesson = this.lessonsRepository.create({
             title: createLessonDto.title,
             description: createLessonDto.description,
-            type: createLessonDto.type,
-            contentUrl: createLessonDto.contentUrl,
-            textContent: createLessonDto.textContent,
-            durationMinutes: createLessonDto.durationMinutes || 0,
-            isFreePreview: createLessonDto.isFreePreview || false,
+            type: lesson_entity_1.LessonType.VIDEO,
+            durationMinutes: 0,
+            isFreePreview: false,
         });
-        if (createLessonDto.sectionId) {
-            const section = await this.sectionsRepository.findOne({ where: { id: createLessonDto.sectionId } });
-            if (section) {
-                lesson.section = section;
-            }
-        }
         if (createLessonDto.gradeLevelId) {
             const gradeLevel = await this.gradeLevelsRepository.findOne({ where: { id: createLessonDto.gradeLevelId } });
             if (gradeLevel) {
@@ -94,6 +93,12 @@ let LessonsService = class LessonsService {
                 lesson.teacher = teacher;
             }
         }
+        if (createLessonDto.classroomId) {
+            const classroom = await this.classroomsRepository.findOne({ where: { id: createLessonDto.classroomId } });
+            if (classroom) {
+                lesson.classroom = classroom;
+            }
+        }
         return this.lessonsRepository.save(lesson);
     }
     async update(id, updateLessonDto) {
@@ -102,16 +107,6 @@ let LessonsService = class LessonsService {
             lesson.title = updateLessonDto.title;
         if (updateLessonDto.description !== undefined)
             lesson.description = updateLessonDto.description;
-        if (updateLessonDto.type !== undefined)
-            lesson.type = updateLessonDto.type;
-        if (updateLessonDto.contentUrl !== undefined)
-            lesson.contentUrl = updateLessonDto.contentUrl;
-        if (updateLessonDto.textContent !== undefined)
-            lesson.textContent = updateLessonDto.textContent;
-        if (updateLessonDto.durationMinutes !== undefined)
-            lesson.durationMinutes = updateLessonDto.durationMinutes;
-        if (updateLessonDto.isFreePreview !== undefined)
-            lesson.isFreePreview = updateLessonDto.isFreePreview;
         if (updateLessonDto.gradeLevelId !== undefined) {
             if (updateLessonDto.gradeLevelId) {
                 const gradeLevel = await this.gradeLevelsRepository.findOne({ where: { id: updateLessonDto.gradeLevelId } });
@@ -134,15 +129,15 @@ let LessonsService = class LessonsService {
                 lesson.teacher = null;
             }
         }
-        if (updateLessonDto.sectionId !== undefined) {
-            if (updateLessonDto.sectionId) {
-                const section = await this.sectionsRepository.findOne({ where: { id: updateLessonDto.sectionId } });
-                if (section) {
-                    lesson.section = section;
+        if (updateLessonDto.classroomId !== undefined) {
+            if (updateLessonDto.classroomId) {
+                const classroom = await this.classroomsRepository.findOne({ where: { id: updateLessonDto.classroomId } });
+                if (classroom) {
+                    lesson.classroom = classroom;
                 }
             }
             else {
-                lesson.section = null;
+                lesson.classroom = null;
             }
         }
         return this.lessonsRepository.save(lesson);
@@ -179,6 +174,15 @@ let LessonsService = class LessonsService {
         }
         else if (originalLesson.teacher) {
             duplicatedLesson.teacher = originalLesson.teacher;
+        }
+        if (data.classroomId) {
+            const classroom = await this.classroomsRepository.findOne({ where: { id: data.classroomId } });
+            if (classroom) {
+                duplicatedLesson.classroom = classroom;
+            }
+        }
+        else if (originalLesson.classroom) {
+            duplicatedLesson.classroom = originalLesson.classroom;
         }
         return this.lessonsRepository.save(duplicatedLesson);
     }
@@ -217,6 +221,27 @@ let LessonsService = class LessonsService {
             gradeLevelsCount: parseInt(gradeLevelsCount?.count || '0'),
         };
     }
+    async getSchedules(lessonId) {
+        return this.schedulesRepository.find({
+            where: { lesson: { id: lessonId } },
+            order: { dayOfWeek: 'ASC', startTime: 'ASC' }
+        });
+    }
+    async addSchedule(lessonId, scheduleData) {
+        const lesson = await this.findOne(lessonId);
+        const schedule = this.schedulesRepository.create({
+            lesson,
+            dayOfWeek: scheduleData.dayOfWeek,
+            startTime: scheduleData.startTime,
+            endTime: scheduleData.endTime,
+            teacher: lesson.teacher,
+            classroom: lesson.classroom,
+        });
+        return this.schedulesRepository.save(schedule);
+    }
+    async removeSchedule(scheduleId) {
+        return this.schedulesRepository.delete(scheduleId);
+    }
 };
 exports.LessonsService = LessonsService;
 exports.LessonsService = LessonsService = __decorate([
@@ -224,8 +249,12 @@ exports.LessonsService = LessonsService = __decorate([
     __param(0, (0, typeorm_1.InjectRepository)(lesson_entity_1.Lesson)),
     __param(1, (0, typeorm_1.InjectRepository)(section_entity_1.Section)),
     __param(2, (0, typeorm_1.InjectRepository)(grade_level_entity_1.GradeLevel)),
-    __param(3, (0, typeorm_1.InjectRepository)(user_entity_1.User)),
+    __param(3, (0, typeorm_1.InjectRepository)(classroom_entity_1.Classroom)),
+    __param(4, (0, typeorm_1.InjectRepository)(schedule_entity_1.Schedule)),
+    __param(5, (0, typeorm_1.InjectRepository)(user_entity_1.User)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository])

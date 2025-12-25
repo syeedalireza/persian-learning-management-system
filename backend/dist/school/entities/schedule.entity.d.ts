@@ -1,6 +1,7 @@
 import { User } from '../../users/entities/user.entity';
 import { Classroom } from './classroom.entity';
 import { Course } from '../../courses/entities/course.entity';
+import { Lesson } from '../../courses/entities/lesson.entity';
 import { DayOfWeek } from '../../common/enums/day-of-week.enum';
 import { AcademicYear } from './academic-year.entity';
 export declare class Schedule {
@@ -9,6 +10,7 @@ export declare class Schedule {
     classroom: Classroom;
     academicYear: AcademicYear;
     course: Course;
+    lesson: Lesson;
     subject: string;
     dayOfWeek: DayOfWeek;
     startTime: string;

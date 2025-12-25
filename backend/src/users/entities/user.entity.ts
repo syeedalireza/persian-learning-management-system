@@ -10,7 +10,7 @@ export class User {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
-    @Column({ unique: true })
+    @Column({ unique: true, nullable: true })
     nationalCode: string;
 
     @Column({ unique: true, nullable: true })
@@ -33,6 +33,9 @@ export class User {
 
     @Column({ nullable: true })
     profileImage: string; // URL or path to profile image
+
+    @Column({ nullable: true })
+    signatureImage: string; // URL or path to signature image
 
     @Column({
         type: 'simple-array',

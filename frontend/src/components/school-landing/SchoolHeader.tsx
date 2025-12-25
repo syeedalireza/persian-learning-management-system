@@ -1,10 +1,34 @@
 import styles from './SchoolLanding.module.css';
 import Link from 'next/link';
-import { Calendar, Phone, Instagram, Send, Monitor } from 'lucide-react'; // Using icons available
+import { Calendar, Phone, Instagram, Send, Monitor } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import api from '../../utils/api';
 
 export default function SchoolHeader() {
   const currentDate = new Date().toLocaleDateString('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   
+  const [settings, setSettings] = useState({
+    schoolName: 'دبیرستان خاتم (ولنجک)',
+    schoolDescription: 'دبیرستان دوره اول و دوم پسرانه',
+    logoUrl: '',
+    phone: '',
+    email: ''
+  });
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const response = await api.get('/school/settings');
+        if (response.data && Object.keys(response.data).length > 0) {
+           setSettings(prev => ({ ...prev, ...response.data }));
+        }
+      } catch (error) {
+        console.error('Failed to load school settings', error);
+      }
+    };
+    fetchSettings();
+  }, []);
+
   return (
     <header className={styles.headerContainer}>
       {/* Top Bar */}
@@ -33,13 +57,22 @@ export default function SchoolHeader() {
       <div className="container" style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 1rem' }}>
         <div className={styles.mainHeader}>
           <div className={styles.logoSection}>
-            {/* Placeholder for Logo */}
-            <div style={{ width: '50px', height: '50px', background: '#2563eb', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold' }}>
-              خ
-            </div>
+            {/* Logo */}
+            {settings.logoUrl ? (
+                <img 
+                  src={api.defaults.baseURL?.replace('/api', '') + settings.logoUrl} 
+                  alt={settings.schoolName} 
+                  className={styles.logo}
+                  style={{ borderRadius: '50%', objectFit: 'cover' }}
+                />
+            ) : (
+                <div style={{ width: '50px', height: '50px', background: '#2563eb', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold' }}>
+                  {settings.schoolName.charAt(0)}
+                </div>
+            )}
             <div>
-              <div className={styles.schoolName}>دبیرستان خاتم (ولنجک)</div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>دبیرستان دوره اول و دوم پسرانه</div>
+              <div className={styles.schoolName}>{settings.schoolName}</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{settings.schoolDescription}</div>
             </div>
           </div>
 

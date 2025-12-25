@@ -31,10 +31,22 @@ export class LessonsController {
         return this.lessonsService.findOne(id);
     }
 
+    @Get(':id/schedules')
+    @Roles(Role.ADMIN, Role.TEACHER)
+    getSchedules(@Param('id') id: string) {
+        return this.lessonsService.getSchedules(id);
+    }
+
     @Post()
     @Roles(Role.ADMIN, Role.TEACHER)
     create(@Body() createLessonDto: CreateLessonDto) {
         return this.lessonsService.create(createLessonDto);
+    }
+
+    @Post(':id/schedules')
+    @Roles(Role.ADMIN, Role.TEACHER)
+    addSchedule(@Param('id') id: string, @Body() scheduleData: { dayOfWeek: string; startTime: string; endTime: string }) {
+        return this.lessonsService.addSchedule(id, scheduleData);
     }
 
     @Patch(':id')
@@ -49,9 +61,15 @@ export class LessonsController {
         return this.lessonsService.remove(id);
     }
 
+    @Delete(':lessonId/schedules/:scheduleId')
+    @Roles(Role.ADMIN, Role.TEACHER)
+    removeSchedule(@Param('lessonId') lessonId: string, @Param('scheduleId') scheduleId: string) {
+        return this.lessonsService.removeSchedule(scheduleId);
+    }
+
     @Post(':id/duplicate')
     @Roles(Role.ADMIN, Role.TEACHER)
-    duplicate(@Param('id') id: string, @Body() data: { gradeLevelId?: number; teacherId?: string }) {
+    duplicate(@Param('id') id: string, @Body() data: { gradeLevelId?: number; teacherId?: string; classroomId?: string }) {
         return this.lessonsService.duplicate(id, data);
     }
 

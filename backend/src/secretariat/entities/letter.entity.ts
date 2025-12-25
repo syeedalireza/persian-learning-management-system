@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { LetterWorkflow } from './letter-workflow.entity';
+import { LetterAttachment } from './letter-attachment.entity';
 
 export enum LetterType {
   INCOMING = 'INCOMING',
@@ -80,6 +81,12 @@ export class Letter {
   @Column({ nullable: true })
   attachmentPath: string;
 
+  @Column({ default: false })
+  isOfficial: boolean;
+
+  @Column({ nullable: true })
+  headerType: string;
+
   @ManyToOne(() => User, { nullable: true })
   @JoinColumn({ name: 'createdById' })
   createdBy: User;
@@ -89,6 +96,9 @@ export class Letter {
 
   @OneToMany(() => LetterWorkflow, (workflow) => workflow.letter)
   workflows: LetterWorkflow[];
+
+  @OneToMany(() => LetterAttachment, (attachment) => attachment.letter, { cascade: true })
+  attachments: LetterAttachment[];
 
   @CreateDateColumn()
   createdAt: Date;

@@ -16,6 +16,8 @@ const letter_relation_entity_1 = require("./entities/letter-relation.entity");
 const letter_workflow_entity_1 = require("./entities/letter-workflow.entity");
 const indicator_book_entity_1 = require("./entities/indicator-book.entity");
 const administrative_request_entity_1 = require("./entities/administrative-request.entity");
+const letter_attachment_entity_1 = require("./entities/letter-attachment.entity");
+const letter_template_entity_1 = require("./entities/letter-template.entity");
 let SecretariatModule = class SecretariatModule {
 };
 exports.SecretariatModule = SecretariatModule;
@@ -28,6 +30,8 @@ exports.SecretariatModule = SecretariatModule = __decorate([
                 letter_workflow_entity_1.LetterWorkflow,
                 indicator_book_entity_1.IndicatorBook,
                 administrative_request_entity_1.AdministrativeRequest,
+                letter_attachment_entity_1.LetterAttachment,
+                letter_template_entity_1.LetterTemplate,
             ]),
         ],
         controllers: [secretariat_controller_1.SecretariatController],

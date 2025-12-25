@@ -11,6 +11,9 @@ import { AdministrativeRequest, RequestStatus } from './entities/administrative-
 import { CreateAdministrativeRequestDto } from './dto/create-administrative-request.dto';
 import { UpdateAdministrativeRequestStatusDto } from './dto/update-administrative-request-status.dto';
 
+import { LetterAttachment } from './entities/letter-attachment.entity';
+import { LetterTemplate } from './entities/letter-template.entity';
+
 @Injectable()
 export class SecretariatService {
   constructor(
@@ -24,6 +27,10 @@ export class SecretariatService {
     private readonly letterWorkflowRepository: Repository<LetterWorkflow>,
     @InjectRepository(AdministrativeRequest)
     private readonly adminRequestRepository: Repository<AdministrativeRequest>,
+    @InjectRepository(LetterTemplate)
+    private readonly letterTemplateRepository: Repository<LetterTemplate>,
+    @InjectRepository(LetterAttachment)
+    private readonly letterAttachmentRepository: Repository<LetterAttachment>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -59,13 +66,45 @@ export class SecretariatService {
         });
         await manager.save(LetterRelation, relation);
       }
-
-      // 4. If Internal, create initial workflow? 
-      // Or if Incoming, maybe assign to secretary?
-      // For now, we just save the letter. Workflow can be initiated separately or implicitly.
       
       return savedLetter;
     });
+  }
+
+  // --- Templates ---
+
+  async createTemplate(createTemplateDto: { title: string; body: string; category?: string }) {
+    const template = this.letterTemplateRepository.create(createTemplateDto);
+    return this.letterTemplateRepository.save(template);
+  }
+
+  async findAllTemplates() {
+    return this.letterTemplateRepository.find();
+  }
+
+  async deleteTemplate(id: string) {
+    return this.letterTemplateRepository.delete(id);
+  }
+
+  // --- Attachments ---
+
+  async addAttachment(letterId: string, file: Express.Multer.File) {
+      const letter = await this.letterRepository.findOne({ where: { id: letterId } });
+      if (!letter) throw new NotFoundException('Letter not found');
+
+      const attachment = this.letterAttachmentRepository.create({
+          letterId,
+          originalName: file.originalname,
+          filePath: file.path, 
+          mimeType: file.mimetype,
+          size: file.size
+      });
+
+      return this.letterAttachmentRepository.save(attachment);
+  }
+
+  async getAttachments(letterId: string) {
+      return this.letterAttachmentRepository.find({ where: { letterId } });
   }
 
   async findAll(query: any) {
@@ -186,14 +225,20 @@ export class SecretariatService {
     // Atomic increment using pessimistic lock
     const currentYear = 1403; // In real app, convert Gregorian to Jalali year
     
+    // Determine category based on type or use type directly
+    let category = 'INT';
+    if (type === LetterType.INCOMING) category = 'IN';
+    else if (type === LetterType.OUTGOING) category = 'OUT';
+
     let book = await manager.findOne(IndicatorBook, { 
-        where: { year: currentYear },
+        where: { year: currentYear, category: category },
         lock: { mode: 'pessimistic_write' }
     });
 
     if (!book) {
       book = manager.create(IndicatorBook, {
         year: currentYear,
+        category: category,
         lastNumber: 0,
         format: '{year}/{typeCode}/{number}'
       });
@@ -203,13 +248,9 @@ export class SecretariatService {
     book.lastNumber += 1;
     await manager.save(IndicatorBook, book);
 
-    let typeCode = 'INT';
-    if (type === LetterType.INCOMING) typeCode = 'IN';
-    else if (type === LetterType.OUTGOING) typeCode = 'OUT';
-
     return book.format
       .replace('{year}', book.year.toString())
-      .replace('{typeCode}', typeCode)
+      .replace('{typeCode}', category)
       .replace('{number}', book.lastNumber.toString());
   }
 }

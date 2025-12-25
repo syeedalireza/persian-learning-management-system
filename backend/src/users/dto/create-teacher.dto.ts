@@ -2,21 +2,12 @@ import { IsString, IsNotEmpty, IsEmail, IsOptional, Matches, MinLength } from 'c
 
 export class CreateTeacherDto {
     @IsString()
-    @IsNotEmpty({ message: 'کد ملی الزامی است' })
-    @Matches(/^\d{10}$/, { message: 'کد ملی باید 10 رقم باشد' })
-    nationalCode: string;
-
-    @IsString()
     @IsNotEmpty({ message: 'نام الزامی است' })
     firstName: string;
 
     @IsString()
     @IsNotEmpty({ message: 'نام خانوادگی الزامی است' })
     lastName: string;
-
-    @IsString()
-    @IsNotEmpty({ message: 'کد پرسنلی الزامی است' })
-    personnelCode: string;
 
     @IsString()
     @IsNotEmpty({ message: 'مدرک تحصیلی الزامی است' })
@@ -43,5 +34,14 @@ export class CreateTeacherDto {
     @IsString()
     @IsOptional()
     specialization?: string; // تخصص اصلی معلم
+
+    @IsString()
+    @IsOptional()
+    @Matches(/^\d{10}$/, { message: 'کد ملی باید 10 رقم باشد' })
+    nationalCode?: string;
+
+    @IsString()
+    @IsOptional()
+    personnelCode?: string;
 }
 

@@ -5,13 +5,21 @@ import { CreateClassroomDto } from './dto/create-classroom.dto';
 import { UpdateClassroomDto } from './dto/update-classroom.dto';
 import { CreateScheduleDto } from './dto/create-schedule.dto';
 import { CreateStudentGradeDto } from './dto/create-student-grade.dto';
+import { SchoolSettings } from './entities/school-settings.entity';
 import { CreateAcademicYearDto } from './dto/create-academic-year.dto';
 import { UpdateAcademicYearDto } from './dto/update-academic-year.dto';
 import { CreateDisciplineLogDto } from './dto/create-discipline-log.dto';
 export declare class SchoolController {
     private readonly schoolService;
     constructor(schoolService: SchoolService);
+    getSettings(): Promise<Record<string, string>>;
+    updateSettings(settings: Record<string, string>): Promise<SchoolSettings[]>;
+    uploadLogo(file: Express.Multer.File): Promise<{
+        message: string;
+        logoUrl: string;
+    }>;
     createDisciplineLog(createDisciplineLogDto: CreateDisciplineLogDto): Promise<import("./entities/discipline-log.entity").DisciplineLog>;
+    findStudentDiscipline(studentId: string): Promise<import("./entities/discipline-log.entity").DisciplineLog[]>;
     createAcademicYear(createAcademicYearDto: CreateAcademicYearDto): Promise<import("./entities/academic-year.entity").AcademicYear>;
     findAllAcademicYears(): Promise<import("./entities/academic-year.entity").AcademicYear[]>;
     findActiveAcademicYear(): Promise<import("./entities/academic-year.entity").AcademicYear>;
@@ -30,6 +38,7 @@ export declare class SchoolController {
     createSchedule(req: any, createScheduleDto: CreateScheduleDto): Promise<import("./entities/schedule.entity").Schedule>;
     findAllSchedules(req: any): Promise<import("./entities/schedule.entity").Schedule[]>;
     findSchedulesByClassroom(classroomId: string): Promise<import("./entities/schedule.entity").Schedule[]>;
+    findStudentSchedule(studentId: string): Promise<import("./entities/schedule.entity").Schedule[]>;
     removeSchedule(id: string): Promise<void>;
     createStudentGrade(req: any, createStudentGradeDto: CreateStudentGradeDto): Promise<import("./entities/student-grade.entity").StudentGrade>;
     createStudentGradesBulk(req: any, createStudentGradeDtos: CreateStudentGradeDto[]): Promise<import("./entities/student-grade.entity").StudentGrade[]>;

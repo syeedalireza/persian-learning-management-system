@@ -101,22 +101,26 @@ export class TeachersService {
             specialization 
         } = createTeacherDto;
 
-        // بررسی تکراری بودن کد ملی
-        const existingUser = await this.usersRepository.findOne({
-            where: { nationalCode },
-        });
+        // بررسی تکراری بودن کد ملی (فقط در صورت وجود)
+        if (nationalCode) {
+            const existingUser = await this.usersRepository.findOne({
+                where: { nationalCode },
+            });
 
-        if (existingUser) {
-            throw new ConflictException('کاربری با این کد ملی قبلاً ثبت شده است');
+            if (existingUser) {
+                throw new ConflictException('کاربری با این کد ملی قبلاً ثبت شده است');
+            }
         }
 
-        // بررسی تکراری بودن کد پرسنلی
-        const existingPersonnelCode = await this.teacherProfileRepository.findOne({
-            where: { personnelCode },
-        });
+        // بررسی تکراری بودن کد پرسنلی (فقط در صورت وجود)
+        if (personnelCode) {
+            const existingPersonnelCode = await this.teacherProfileRepository.findOne({
+                where: { personnelCode },
+            });
 
-        if (existingPersonnelCode) {
-            throw new ConflictException('کد پرسنلی تکراری است');
+            if (existingPersonnelCode) {
+                throw new ConflictException('کد پرسنلی تکراری است');
+            }
         }
 
         // بررسی تکراری بودن ایمیل
@@ -136,7 +140,7 @@ export class TeachersService {
 
         // ساخت کاربر
         const user = this.usersRepository.create({
-            nationalCode,
+            nationalCode: nationalCode || undefined,
             email,
             phone,
             address,
@@ -154,7 +158,7 @@ export class TeachersService {
             userId: savedUser.id,
             firstName,
             lastName,
-            personnelCode,
+            personnelCode: personnelCode || undefined,
             degree,
             specialization,
         });

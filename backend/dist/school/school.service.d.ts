@@ -13,6 +13,7 @@ import { CreateScheduleDto } from './dto/create-schedule.dto';
 import { CreateStudentGradeDto } from './dto/create-student-grade.dto';
 import { CreateAcademicYearDto } from './dto/create-academic-year.dto';
 import { UpdateAcademicYearDto } from './dto/update-academic-year.dto';
+import { SchoolSettings } from './entities/school-settings.entity';
 import { User } from '../users/entities/user.entity';
 import { DisciplineLog } from './entities/discipline-log.entity';
 import { CreateDisciplineLogDto } from './dto/create-discipline-log.dto';
@@ -23,8 +24,11 @@ export declare class SchoolService implements OnModuleInit {
     private studentGradeRepository;
     private academicYearRepository;
     private disciplineLogRepository;
+    private schoolSettingsRepository;
     private readonly logger;
-    constructor(gradeLevelRepository: Repository<GradeLevel>, classroomRepository: Repository<Classroom>, scheduleRepository: Repository<Schedule>, studentGradeRepository: Repository<StudentGrade>, academicYearRepository: Repository<AcademicYear>, disciplineLogRepository: Repository<DisciplineLog>);
+    constructor(gradeLevelRepository: Repository<GradeLevel>, classroomRepository: Repository<Classroom>, scheduleRepository: Repository<Schedule>, studentGradeRepository: Repository<StudentGrade>, academicYearRepository: Repository<AcademicYear>, disciplineLogRepository: Repository<DisciplineLog>, schoolSettingsRepository: Repository<SchoolSettings>);
+    getSettings(): Promise<Record<string, string>>;
+    updateSetting(key: string, value: string): Promise<SchoolSettings>;
     onModuleInit(): Promise<void>;
     createAcademicYear(createAcademicYearDto: CreateAcademicYearDto): Promise<AcademicYear>;
     findAllAcademicYears(): Promise<AcademicYear[]>;
@@ -51,6 +55,7 @@ export declare class SchoolService implements OnModuleInit {
     findClassroomGrades(classroomId: string): Promise<StudentGrade[]>;
     createDisciplineLog(createDisciplineLogDto: CreateDisciplineLogDto): Promise<DisciplineLog>;
     findStudentDisciplineLogs(studentId: string): Promise<DisciplineLog[]>;
+    findStudentSchedule(studentId: string): Promise<Schedule[]>;
     assignStudentToClassroom(classroomId: string, studentId: string): Promise<Classroom>;
     removeStudentFromClassroom(classroomId: string, studentId: string): Promise<Classroom>;
     getAvailableStudents(classroomId: string): Promise<User[]>;

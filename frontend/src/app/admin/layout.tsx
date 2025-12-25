@@ -20,7 +20,9 @@ import {
     X,
     ChevronLeft,
     UserCircle,
-    GraduationCap
+    GraduationCap,
+    UserCog,
+    Files
 } from 'lucide-react';
 
 export default function AdminLayout({
@@ -73,14 +75,17 @@ export default function AdminLayout({
 
     const navigation = [
         { name: 'داشبورد', href: '/admin', icon: LayoutDashboard },
-        { name: 'مدیریت کاربران', href: '/admin/users', icon: Users },
+        { name: 'مدیریت دانش‌آموزان', href: '/admin/students', icon: Users },
         { name: 'معلم‌ها و اساتید', href: '/admin/teachers', icon: GraduationCap },
+        { name: 'مدیریت کاربران (سیستم)', href: '/admin/users', icon: UserCog },
         { name: 'سال تحصیلی', href: '/admin/academic-years', icon: Calendar },
         { name: 'مدیریت کلاس‌ها', href: '/admin/classes', icon: School },
         { name: 'مدیریت درس‌ها', href: '/admin/lessons', icon: BookOpen },
+        { name: 'مدیریت فایل‌ها', href: '/admin/files', icon: Files },
         { name: 'مدیریت اعلانات', href: '/admin/notices', icon: Bell },
         { name: 'آرشیو اسناد', href: '/admin/archives', icon: Archive },
-        { name: 'دبیرخانه', href: '/admin/secretariat', icon: FileText },
+        { name: 'کارتابل', href: '/admin/cartable', icon: FileText },
+        { name: 'تنظیمات مدرسه', href: '/admin/settings', icon: School },
         { name: 'پروفایل کاربری', href: '/admin/profile', icon: UserCircle },
     ];
 

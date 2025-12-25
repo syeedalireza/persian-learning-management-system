@@ -35,7 +35,9 @@ let ArchivesService = class ArchivesService {
         this.filesService = filesService;
     }
     async createDocument(createDocumentDto, file, user) {
-        const filePath = file.path || file.filename || 'unknown';
+        const filePath = file.filename
+            ? `/uploads/archives/${file.filename}`
+            : (file.path || 'unknown');
         const document = this.documentRepository.create({
             ...createDocumentDto,
             filePath,
@@ -45,8 +47,12 @@ let ArchivesService = class ArchivesService {
     }
     async findAllDocuments(query) {
         const where = {};
-        if (query.folderId)
+        if (query.folderId === 'null') {
+            where.folderId = (0, typeorm_2.IsNull)();
+        }
+        else if (query.folderId) {
             where.folderId = query.folderId;
+        }
         if (query.ownerUserId)
             where.ownerUserId = query.ownerUserId;
         return this.documentRepository.find({
@@ -61,14 +67,17 @@ let ArchivesService = class ArchivesService {
             relations: ['folder', 'physicalLocation', 'ownerUser']
         });
     }
+    async removeDocument(id) {
+        return this.documentRepository.delete(id);
+    }
     async createFolder(createFolderDto) {
         const folder = this.folderRepository.create(createFolderDto);
         return this.folderRepository.save(folder);
     }
-    async findAllFolders() {
+    async findAllFolders(parentId) {
         return this.folderRepository.find({
             relations: ['parent', 'children'],
-            where: { parentId: (0, typeorm_2.IsNull)() }
+            where: { parentId: parentId || (0, typeorm_2.IsNull)() }
         });
     }
     async createLocation(createLocationDto) {

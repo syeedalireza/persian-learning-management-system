@@ -13,6 +13,7 @@ export declare class User {
     phone: string;
     address: string;
     profileImage: string;
+    signatureImage: string;
     roles: Role[];
     isActive: boolean;
     lastLogin: Date;

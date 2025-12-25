@@ -8,15 +8,28 @@ import { LetterWorkflow, WorkflowActionType } from './entities/letter-workflow.e
 import { AdministrativeRequest } from './entities/administrative-request.entity';
 import { CreateAdministrativeRequestDto } from './dto/create-administrative-request.dto';
 import { UpdateAdministrativeRequestStatusDto } from './dto/update-administrative-request-status.dto';
+import { LetterAttachment } from './entities/letter-attachment.entity';
+import { LetterTemplate } from './entities/letter-template.entity';
 export declare class SecretariatService {
     private readonly letterRepository;
     private readonly indicatorBookRepository;
     private readonly letterRelationRepository;
     private readonly letterWorkflowRepository;
     private readonly adminRequestRepository;
+    private readonly letterTemplateRepository;
+    private readonly letterAttachmentRepository;
     private readonly dataSource;
-    constructor(letterRepository: Repository<Letter>, indicatorBookRepository: Repository<IndicatorBook>, letterRelationRepository: Repository<LetterRelation>, letterWorkflowRepository: Repository<LetterWorkflow>, adminRequestRepository: Repository<AdministrativeRequest>, dataSource: DataSource);
+    constructor(letterRepository: Repository<Letter>, indicatorBookRepository: Repository<IndicatorBook>, letterRelationRepository: Repository<LetterRelation>, letterWorkflowRepository: Repository<LetterWorkflow>, adminRequestRepository: Repository<AdministrativeRequest>, letterTemplateRepository: Repository<LetterTemplate>, letterAttachmentRepository: Repository<LetterAttachment>, dataSource: DataSource);
     create(createLetterDto: CreateLetterDto, userId: string): Promise<Letter>;
+    createTemplate(createTemplateDto: {
+        title: string;
+        body: string;
+        category?: string;
+    }): Promise<LetterTemplate>;
+    findAllTemplates(): Promise<LetterTemplate[]>;
+    deleteTemplate(id: string): Promise<import("typeorm").DeleteResult>;
+    addAttachment(letterId: string, file: Express.Multer.File): Promise<LetterAttachment>;
+    getAttachments(letterId: string): Promise<LetterAttachment[]>;
     findAll(query: any): Promise<Letter[]>;
     findOne(id: string): Promise<{
         relations: LetterRelation[];
@@ -32,9 +45,12 @@ export declare class SecretariatService {
         priority: import("./entities/letter.entity").LetterPriority;
         confidentiality: import("./entities/letter.entity").LetterConfidentiality;
         attachmentPath: string;
+        isOfficial: boolean;
+        headerType: string;
         createdBy: import("../users/entities/user.entity").User;
         createdById: string;
         workflows: LetterWorkflow[];
+        attachments: LetterAttachment[];
         createdAt: Date;
         updatedAt: Date;
     }>;

@@ -1,4 +1,7 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, ParseArrayPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, ParseArrayPipe, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
 import { SchoolService } from './school.service';
 import { CreateGradeLevelDto } from './dto/create-grade-level.dto';
 import { UpdateGradeLevelDto } from './dto/update-grade-level.dto';
@@ -11,6 +14,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums/role.enum';
 
+import { SchoolSettings } from './entities/school-settings.entity';
 import { CreateAcademicYearDto } from './dto/create-academic-year.dto';
 import { UpdateAcademicYearDto } from './dto/update-academic-year.dto';
 import { CreateDisciplineLogDto } from './dto/create-discipline-log.dto';
@@ -20,11 +24,67 @@ import { CreateDisciplineLogDto } from './dto/create-discipline-log.dto';
 export class SchoolController {
     constructor(private readonly schoolService: SchoolService) {}
 
+    // Settings
+    @Get('settings')
+    async getSettings() {
+        return this.schoolService.getSettings();
+    }
+
+    @Patch('settings')
+    @Roles(Role.ADMIN)
+    async updateSettings(@Body() settings: Record<string, string>) {
+        const results: SchoolSettings[] = [];
+        for (const [key, value] of Object.entries(settings)) {
+            results.push(await this.schoolService.updateSetting(key, value));
+        }
+        return results;
+    }
+
+    @Post('settings/logo')
+    @Roles(Role.ADMIN)
+    @UseInterceptors(FileInterceptor('file', {
+        storage: diskStorage({
+            destination: './uploads/school',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+                cb(null, `logo-${uniqueSuffix}${extname(file.originalname)}`);
+            },
+        }),
+        fileFilter: (req, file, cb) => {
+            if (!file.originalname.match(/\.(jpg|jpeg|png|gif|svg)$/)) {
+                return cb(new BadRequestException('Only image files are allowed'), false);
+            }
+            cb(null, true);
+        },
+        limits: {
+            fileSize: 2 * 1024 * 1024, // 2MB
+        },
+    }))
+    async uploadLogo(@UploadedFile() file: Express.Multer.File) {
+        if (!file) {
+            throw new BadRequestException('File not found');
+        }
+
+        const logoUrl = `/uploads/school/${file.filename}`;
+        await this.schoolService.updateSetting('logoUrl', logoUrl);
+
+        return {
+            message: 'Logo uploaded successfully',
+            logoUrl,
+        };
+    }
+
     // Discipline
     @Post('discipline')
     @Roles(Role.ADMIN, Role.TEACHER, Role.MANAGER)
     createDisciplineLog(@Body() createDisciplineLogDto: CreateDisciplineLogDto) {
         return this.schoolService.createDisciplineLog(createDisciplineLogDto);
+    }
+
+    @Get('discipline/student/:studentId')
+    @Roles(Role.ADMIN, Role.TEACHER, Role.MANAGER, Role.STUDENT)
+    findStudentDiscipline(@Param('studentId') studentId: string) {
+        return this.schoolService.findStudentDisciplineLogs(studentId);
     }
 
     // Academic Years
@@ -141,6 +201,12 @@ export class SchoolController {
     @Roles(Role.ADMIN, Role.TEACHER)
     findSchedulesByClassroom(@Param('classroomId') classroomId: string) {
         return this.schoolService.findSchedulesByClassroom(classroomId);
+    }
+
+    @Get('schedules/student/:studentId')
+    @Roles(Role.ADMIN, Role.TEACHER, Role.STUDENT)
+    findStudentSchedule(@Param('studentId') studentId: string) {
+        return this.schoolService.findStudentSchedule(studentId);
     }
 
     @Delete('schedules/:id')

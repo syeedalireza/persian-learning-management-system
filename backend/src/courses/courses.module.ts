@@ -17,6 +17,8 @@ import { Assignment } from './entities/assignment.entity';
 import { Submission } from './entities/submission.entity';
 import { Gradebook } from './entities/gradebook.entity';
 import { GradeLevel } from '../school/entities/grade-level.entity';
+import { Classroom } from '../school/entities/classroom.entity';
+import { Schedule } from '../school/entities/schedule.entity';
 import { User } from '../users/entities/user.entity';
 
 @Module({
@@ -32,6 +34,8 @@ import { User } from '../users/entities/user.entity';
         Submission,
         Gradebook,
         GradeLevel,
+        Classroom,
+        Schedule,
         User
     ])],
     controllers: [CoursesController, SectionsController, LessonsController],

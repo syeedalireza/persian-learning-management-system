@@ -4,10 +4,13 @@ import { Repository, Like, In } from 'typeorm';
 import { Lesson, LessonType } from './entities/lesson.entity';
 import { Section } from './entities/section.entity';
 import { GradeLevel } from '../school/entities/grade-level.entity';
+import { Classroom } from '../school/entities/classroom.entity';
+import { Schedule } from '../school/entities/schedule.entity';
 import { User } from '../users/entities/user.entity';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
 import { LessonFiltersDto } from './dto/lesson-filters.dto';
+import { DayOfWeek } from '../common/enums/day-of-week.enum';
 
 @Injectable()
 export class LessonsService {
@@ -18,6 +21,10 @@ export class LessonsService {
         private sectionsRepository: Repository<Section>,
         @InjectRepository(GradeLevel)
         private gradeLevelsRepository: Repository<GradeLevel>,
+        @InjectRepository(Classroom)
+        private classroomsRepository: Repository<Classroom>,
+        @InjectRepository(Schedule)
+        private schedulesRepository: Repository<Schedule>,
         @InjectRepository(User)
         private usersRepository: Repository<User>,
     ) {}
@@ -26,6 +33,7 @@ export class LessonsService {
         const query = this.lessonsRepository.createQueryBuilder('lesson')
             .leftJoinAndSelect('lesson.gradeLevel', 'gradeLevel')
             .leftJoinAndSelect('lesson.teacher', 'teacher')
+            .leftJoinAndSelect('lesson.classroom', 'classroom')
             .leftJoinAndSelect('lesson.section', 'section');
 
         // Apply filters
@@ -60,7 +68,7 @@ export class LessonsService {
     async findOne(id: string) {
         const lesson = await this.lessonsRepository.findOne({
             where: { id },
-            relations: ['gradeLevel', 'teacher', 'section'],
+            relations: ['gradeLevel', 'teacher', 'classroom', 'section'],
         });
 
         if (!lesson) {
@@ -74,21 +82,12 @@ export class LessonsService {
         const lesson = this.lessonsRepository.create({
             title: createLessonDto.title,
             description: createLessonDto.description,
-            type: createLessonDto.type,
-            contentUrl: createLessonDto.contentUrl,
-            textContent: createLessonDto.textContent,
-            durationMinutes: createLessonDto.durationMinutes || 0,
-            isFreePreview: createLessonDto.isFreePreview || false,
+            type: LessonType.VIDEO, // Default to video
+            durationMinutes: 0,
+            isFreePreview: false,
         });
 
         // Set relations if provided
-        if (createLessonDto.sectionId) {
-            const section = await this.sectionsRepository.findOne({ where: { id: createLessonDto.sectionId } });
-            if (section) {
-                lesson.section = section;
-            }
-        }
-
         if (createLessonDto.gradeLevelId) {
             const gradeLevel = await this.gradeLevelsRepository.findOne({ where: { id: createLessonDto.gradeLevelId } });
             if (gradeLevel) {
@@ -103,6 +102,13 @@ export class LessonsService {
             }
         }
 
+        if (createLessonDto.classroomId) {
+            const classroom = await this.classroomsRepository.findOne({ where: { id: createLessonDto.classroomId } });
+            if (classroom) {
+                lesson.classroom = classroom;
+            }
+        }
+
         return this.lessonsRepository.save(lesson);
     }
 
@@ -112,11 +118,6 @@ export class LessonsService {
         // Update basic fields
         if (updateLessonDto.title !== undefined) lesson.title = updateLessonDto.title;
         if (updateLessonDto.description !== undefined) lesson.description = updateLessonDto.description;
-        if (updateLessonDto.type !== undefined) lesson.type = updateLessonDto.type;
-        if (updateLessonDto.contentUrl !== undefined) lesson.contentUrl = updateLessonDto.contentUrl;
-        if (updateLessonDto.textContent !== undefined) lesson.textContent = updateLessonDto.textContent;
-        if (updateLessonDto.durationMinutes !== undefined) lesson.durationMinutes = updateLessonDto.durationMinutes;
-        if (updateLessonDto.isFreePreview !== undefined) lesson.isFreePreview = updateLessonDto.isFreePreview;
 
         // Update relations if provided
         if (updateLessonDto.gradeLevelId !== undefined) {
@@ -141,14 +142,14 @@ export class LessonsService {
             }
         }
 
-        if (updateLessonDto.sectionId !== undefined) {
-            if (updateLessonDto.sectionId) {
-                const section = await this.sectionsRepository.findOne({ where: { id: updateLessonDto.sectionId } });
-                if (section) {
-                    lesson.section = section;
+        if (updateLessonDto.classroomId !== undefined) {
+            if (updateLessonDto.classroomId) {
+                const classroom = await this.classroomsRepository.findOne({ where: { id: updateLessonDto.classroomId } });
+                if (classroom) {
+                    lesson.classroom = classroom;
                 }
             } else {
-                (lesson as any).section = null;
+                (lesson as any).classroom = null;
             }
         }
 
@@ -160,7 +161,7 @@ export class LessonsService {
         return this.lessonsRepository.remove(lesson);
     }
 
-    async duplicate(id: string, data: { gradeLevelId?: number; teacherId?: string }) {
+    async duplicate(id: string, data: { gradeLevelId?: number; teacherId?: string; classroomId?: string }) {
         const originalLesson = await this.findOne(id);
 
         const duplicatedLesson = this.lessonsRepository.create({
@@ -191,6 +192,16 @@ export class LessonsService {
             }
         } else if (originalLesson.teacher) {
             duplicatedLesson.teacher = originalLesson.teacher;
+        }
+
+        // Use new classroom or original
+        if (data.classroomId) {
+            const classroom = await this.classroomsRepository.findOne({ where: { id: data.classroomId } });
+            if (classroom) {
+                duplicatedLesson.classroom = classroom;
+            }
+        } else if (originalLesson.classroom) {
+            duplicatedLesson.classroom = originalLesson.classroom;
         }
 
         return this.lessonsRepository.save(duplicatedLesson);
@@ -237,6 +248,32 @@ export class LessonsService {
             teachersCount: parseInt(teachersCount?.count || '0'),
             gradeLevelsCount: parseInt(gradeLevelsCount?.count || '0'),
         };
+    }
+
+    async getSchedules(lessonId: string) {
+        return this.schedulesRepository.find({
+            where: { lesson: { id: lessonId } },
+            order: { dayOfWeek: 'ASC', startTime: 'ASC' }
+        });
+    }
+
+    async addSchedule(lessonId: string, scheduleData: { dayOfWeek: string; startTime: string; endTime: string }) {
+        const lesson = await this.findOne(lessonId);
+        
+        const schedule = this.schedulesRepository.create({
+            lesson,
+            dayOfWeek: scheduleData.dayOfWeek as DayOfWeek,
+            startTime: scheduleData.startTime,
+            endTime: scheduleData.endTime,
+            teacher: lesson.teacher,
+            classroom: lesson.classroom,
+        });
+
+        return this.schedulesRepository.save(schedule);
+    }
+
+    async removeSchedule(scheduleId: string) {
+        return this.schedulesRepository.delete(scheduleId);
     }
 }
 

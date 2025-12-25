@@ -26,6 +26,7 @@ let User = class User {
     phone;
     address;
     profileImage;
+    signatureImage;
     roles = [role_enum_1.Role.STUDENT];
     isActive;
     lastLogin;
@@ -42,7 +43,7 @@ __decorate([
     __metadata("design:type", String)
 ], User.prototype, "id", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ unique: true }),
+    (0, typeorm_1.Column)({ unique: true, nullable: true }),
     __metadata("design:type", String)
 ], User.prototype, "nationalCode", void 0);
 __decorate([
@@ -73,6 +74,10 @@ __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)
 ], User.prototype, "profileImage", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], User.prototype, "signatureImage", void 0);
 __decorate([
     (0, typeorm_1.Column)({
         type: 'simple-array',

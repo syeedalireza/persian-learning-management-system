@@ -1,4 +1,7 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
 import { SecretariatService } from './secretariat.service';
 import { CreateLetterDto } from './dto/create-letter.dto';
 import { UpdateLetterDto } from './dto/update-letter.dto';
@@ -57,6 +60,45 @@ export class SecretariatController {
   @Roles(Role.ADMIN, Role.MANAGER)
   remove(@Param('id') id: string) {
     return this.secretariatService.remove(id);
+  }
+
+  @Post('templates')
+  @Roles(Role.ADMIN, Role.MANAGER)
+  createTemplate(@Body() body: { title: string; body: string; category?: string }) {
+    return this.secretariatService.createTemplate(body);
+  }
+
+  @Get('templates')
+  @Roles(Role.ADMIN, Role.MANAGER, Role.TEACHER)
+  findAllTemplates() {
+    return this.secretariatService.findAllTemplates();
+  }
+
+  @Delete('templates/:id')
+  @Roles(Role.ADMIN, Role.MANAGER)
+  deleteTemplate(@Param('id') id: string) {
+    return this.secretariatService.deleteTemplate(id);
+  }
+
+  @Post(':id/attachments')
+  @Roles(Role.ADMIN, Role.MANAGER)
+  @UseInterceptors(FileInterceptor('file', {
+    storage: diskStorage({
+      destination: './uploads/letters',
+      filename: (req, file, cb) => {
+        const randomName = Array(32).fill(null).map(() => (Math.round(Math.random() * 16)).toString(16)).join('');
+        return cb(null, `${randomName}${extname(file.originalname)}`);
+      }
+    })
+  }))
+  addAttachment(@Param('id') id: string, @UploadedFile() file: Express.Multer.File) {
+    return this.secretariatService.addAttachment(id, file);
+  }
+
+  @Get(':id/attachments')
+  @Roles(Role.ADMIN, Role.MANAGER, Role.TEACHER)
+  getAttachments(@Param('id') id: string) {
+    return this.secretariatService.getAttachments(id);
   }
 
   // --- Administrative Requests ---

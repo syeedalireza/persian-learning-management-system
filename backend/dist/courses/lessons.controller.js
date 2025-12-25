@@ -36,14 +36,23 @@ let LessonsController = class LessonsController {
     findOne(id) {
         return this.lessonsService.findOne(id);
     }
+    getSchedules(id) {
+        return this.lessonsService.getSchedules(id);
+    }
     create(createLessonDto) {
         return this.lessonsService.create(createLessonDto);
+    }
+    addSchedule(id, scheduleData) {
+        return this.lessonsService.addSchedule(id, scheduleData);
     }
     update(id, updateLessonDto) {
         return this.lessonsService.update(id, updateLessonDto);
     }
     remove(id) {
         return this.lessonsService.remove(id);
+    }
+    removeSchedule(lessonId, scheduleId) {
+        return this.lessonsService.removeSchedule(scheduleId);
     }
     duplicate(id, data) {
         return this.lessonsService.duplicate(id, data);
@@ -77,6 +86,14 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], LessonsController.prototype, "findOne", null);
 __decorate([
+    (0, common_1.Get)(':id/schedules'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], LessonsController.prototype, "getSchedules", null);
+__decorate([
     (0, common_1.Post)(),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER),
     __param(0, (0, common_1.Body)()),
@@ -84,6 +101,15 @@ __decorate([
     __metadata("design:paramtypes", [create_lesson_dto_1.CreateLessonDto]),
     __metadata("design:returntype", void 0)
 ], LessonsController.prototype, "create", null);
+__decorate([
+    (0, common_1.Post)(':id/schedules'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], LessonsController.prototype, "addSchedule", null);
 __decorate([
     (0, common_1.Patch)(':id'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER),
@@ -101,6 +127,15 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], LessonsController.prototype, "remove", null);
+__decorate([
+    (0, common_1.Delete)(':lessonId/schedules/:scheduleId'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER),
+    __param(0, (0, common_1.Param)('lessonId')),
+    __param(1, (0, common_1.Param)('scheduleId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], LessonsController.prototype, "removeSchedule", null);
 __decorate([
     (0, common_1.Post)(':id/duplicate'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER),

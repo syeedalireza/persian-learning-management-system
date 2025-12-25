@@ -22,6 +22,7 @@ const classroom_entity_1 = require("./entities/classroom.entity");
 const schedule_entity_1 = require("./entities/schedule.entity");
 const student_grade_entity_1 = require("./entities/student-grade.entity");
 const academic_year_entity_1 = require("./entities/academic-year.entity");
+const school_settings_entity_1 = require("./entities/school-settings.entity");
 const user_entity_1 = require("../users/entities/user.entity");
 const discipline_log_entity_1 = require("./entities/discipline-log.entity");
 const role_enum_1 = require("../common/enums/role.enum");
@@ -32,14 +33,32 @@ let SchoolService = SchoolService_1 = class SchoolService {
     studentGradeRepository;
     academicYearRepository;
     disciplineLogRepository;
+    schoolSettingsRepository;
     logger = new common_1.Logger(SchoolService_1.name);
-    constructor(gradeLevelRepository, classroomRepository, scheduleRepository, studentGradeRepository, academicYearRepository, disciplineLogRepository) {
+    constructor(gradeLevelRepository, classroomRepository, scheduleRepository, studentGradeRepository, academicYearRepository, disciplineLogRepository, schoolSettingsRepository) {
         this.gradeLevelRepository = gradeLevelRepository;
         this.classroomRepository = classroomRepository;
         this.scheduleRepository = scheduleRepository;
         this.studentGradeRepository = studentGradeRepository;
         this.academicYearRepository = academicYearRepository;
         this.disciplineLogRepository = disciplineLogRepository;
+        this.schoolSettingsRepository = schoolSettingsRepository;
+    }
+    async getSettings() {
+        const settings = await this.schoolSettingsRepository.find();
+        const result = {};
+        settings.forEach(s => result[s.key] = s.value);
+        return result;
+    }
+    async updateSetting(key, value) {
+        let setting = await this.schoolSettingsRepository.findOneBy({ key });
+        if (!setting) {
+            setting = this.schoolSettingsRepository.create({ key, value });
+        }
+        else {
+            setting.value = value;
+        }
+        return await this.schoolSettingsRepository.save(setting);
     }
     async onModuleInit() {
         const count = await this.academicYearRepository.count();
@@ -315,6 +334,16 @@ let SchoolService = SchoolService_1 = class SchoolService {
             order: { createdAt: 'DESC' }
         });
     }
+    async findStudentSchedule(studentId) {
+        const student = await this.classroomRepository.manager.findOne(user_entity_1.User, {
+            where: { id: studentId },
+            relations: ['classroom']
+        });
+        if (!student || !student.classroom) {
+            return [];
+        }
+        return await this.findSchedulesByClassroom(student.classroom.id);
+    }
     async assignStudentToClassroom(classroomId, studentId) {
         const classroom = await this.findOneClassroom(classroomId);
         const student = await this.classroomRepository.manager.findOne(user_entity_1.User, {
@@ -388,7 +417,9 @@ exports.SchoolService = SchoolService = SchoolService_1 = __decorate([
     __param(3, (0, typeorm_1.InjectRepository)(student_grade_entity_1.StudentGrade)),
     __param(4, (0, typeorm_1.InjectRepository)(academic_year_entity_1.AcademicYear)),
     __param(5, (0, typeorm_1.InjectRepository)(discipline_log_entity_1.DisciplineLog)),
+    __param(6, (0, typeorm_1.InjectRepository)(school_settings_entity_1.SchoolSettings)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,

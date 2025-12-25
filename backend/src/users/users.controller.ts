@@ -1,6 +1,6 @@
 import { Controller, Get, Body, Patch, Param, UseGuards, Post, Request, UseInterceptors, UploadedFile, BadRequestException, Query } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
+import { diskStorage, memoryStorage } from 'multer';
 import { extname } from 'path';
 import { UsersService } from './users.service';
 import { User } from './entities/user.entity';
@@ -9,6 +9,8 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums/role.enum';
 import { CreateUserDto } from './dto/create-user.dto';
+import { CreateStudentDto } from './dto/create-student.dto';
+import { BulkAssignClassDto } from './dto/bulk-assign-class.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 
@@ -21,6 +23,54 @@ export class UsersController {
     @Roles(Role.ADMIN)
     create(@Body() createUserDto: CreateUserDto) {
         return this.usersService.create(createUserDto);
+    }
+
+    @Post('students')
+    @Roles(Role.ADMIN)
+    createStudent(@Body() createStudentDto: CreateStudentDto) {
+        return this.usersService.createStudent(createStudentDto);
+    }
+
+    @Post('students/import')
+    @Roles(Role.ADMIN)
+    @UseInterceptors(FileInterceptor('file', {
+        storage: memoryStorage(),
+        fileFilter: (req, file, cb) => {
+            if (!file.originalname.match(/\.(xlsx|xls)$/)) {
+                return cb(new BadRequestException('فقط فایل‌های اکسل (xlsx, xls) مجاز هستند'), false);
+            }
+            cb(null, true);
+        },
+    }))
+    async importStudents(@UploadedFile() file: Express.Multer.File) {
+        if (!file) {
+            throw new BadRequestException('فایل اکسل یافت نشد');
+        }
+        return this.usersService.importStudents(file.buffer);
+    }
+
+    @Post('students/bulk-assign')
+    @Roles(Role.ADMIN)
+    bulkAssign(@Body() dto: BulkAssignClassDto) {
+        return this.usersService.assignStudentsToClass(dto);
+    }
+
+    @Get('students')
+    @Roles(Role.ADMIN, Role.TEACHER, Role.MANAGER)
+    findAllStudents(
+        @Query('page') page?: number,
+        @Query('limit') limit?: number,
+        @Query('search') search?: string,
+        @Query('classroomId') classroomId?: string,
+        @Query('gradeLevelId') gradeLevelId?: string,
+    ) {
+        return this.usersService.findAllStudents({ 
+            page: page ? +page : 1, 
+            limit: limit ? +limit : 10, 
+            search, 
+            classroomId, 
+            gradeLevelId 
+        });
     }
 
     @Get()
@@ -87,6 +137,41 @@ export class UsersController {
 
         return {
             message: 'تصویر پروفایل با موفقیت آپلود شد',
+            imageUrl,
+        };
+    }
+
+    @Post('profile/upload-signature')
+    @UseGuards(JwtAuthGuard)
+    @UseInterceptors(FileInterceptor('file', {
+        storage: diskStorage({
+            destination: './uploads/signatures',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+                cb(null, `sig-${uniqueSuffix}${extname(file.originalname)}`);
+            },
+        }),
+        fileFilter: (req, file, cb) => {
+            if (!file.originalname.match(/\.(jpg|jpeg|png)$/)) {
+                return cb(new BadRequestException('فقط فایل‌های تصویری مجاز هستند'), false);
+            }
+            cb(null, true);
+        },
+        limits: {
+            fileSize: 2 * 1024 * 1024, // 2MB
+        },
+    }))
+    async uploadSignature(@Request() req, @UploadedFile() file: Express.Multer.File) {
+        if (!file) {
+            throw new BadRequestException('فایل امضا یافت نشد');
+        }
+
+        const imageUrl = `/uploads/signatures/${file.filename}`;
+        
+        await this.usersService.updateProfile(req.user.userId, { signatureImage: imageUrl });
+
+        return {
+            message: 'امضای دیجیتال با موفقیت آپلود شد',
             imageUrl,
         };
     }

@@ -2,6 +2,7 @@ import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, CreateDateColumn, Up
 import { Section } from './section.entity';
 import { User } from '../../users/entities/user.entity';
 import { GradeLevel } from '../../school/entities/grade-level.entity';
+import { Classroom } from '../../school/entities/classroom.entity';
 
 export enum LessonType {
     VIDEO = 'video',
@@ -51,6 +52,9 @@ export class Lesson {
 
     @ManyToOne(() => User, { nullable: true, eager: true })
     teacher: User;
+
+    @ManyToOne(() => Classroom, { nullable: true, eager: true })
+    classroom: Classroom;
 
     @CreateDateColumn()
     createdAt: Date;

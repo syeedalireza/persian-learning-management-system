@@ -15,6 +15,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ArchivesController = void 0;
 const common_1 = require("@nestjs/common");
 const platform_express_1 = require("@nestjs/platform-express");
+const multer_1 = require("multer");
+const path_1 = require("path");
+const fs_1 = require("fs");
 const archives_service_1 = require("./archives.service");
 const create_document_dto_1 = require("./dto/create-document.dto");
 const create_folder_dto_1 = require("./dto/create-folder.dto");
@@ -29,6 +32,8 @@ let ArchivesController = class ArchivesController {
         this.archivesService = archivesService;
     }
     createDocument(createDocumentDto, file, req) {
+        if (!file)
+            throw new common_1.BadRequestException('File is required');
         const user = { id: req.user.userId };
         return this.archivesService.createDocument(createDocumentDto, file, user);
     }
@@ -38,11 +43,14 @@ let ArchivesController = class ArchivesController {
     findOneDocument(id) {
         return this.archivesService.findOneDocument(id);
     }
+    removeDocument(id) {
+        return this.archivesService.removeDocument(id);
+    }
     createFolder(createFolderDto) {
         return this.archivesService.createFolder(createFolderDto);
     }
-    findAllFolders() {
-        return this.archivesService.findAllFolders();
+    findAllFolders(parentId) {
+        return this.archivesService.findAllFolders(parentId);
     }
     createLocation(createLocationDto) {
         return this.archivesService.createLocation(createLocationDto);
@@ -58,7 +66,22 @@ exports.ArchivesController = ArchivesController;
 __decorate([
     (0, common_1.Post)('documents'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER),
-    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file')),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file', {
+        storage: (0, multer_1.diskStorage)({
+            destination: (req, file, cb) => {
+                const uploadPath = './uploads/archives';
+                if (!(0, fs_1.existsSync)(uploadPath)) {
+                    (0, fs_1.mkdirSync)(uploadPath, { recursive: true });
+                }
+                cb(null, uploadPath);
+            },
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+                cb(null, `doc-${uniqueSuffix}${(0, path_1.extname)(file.originalname)}`);
+            },
+        }),
+        limits: { fileSize: 50 * 1024 * 1024 },
+    })),
     __param(0, (0, common_1.Body)()),
     __param(1, (0, common_1.UploadedFile)()),
     __param(2, (0, common_1.Request)()),
@@ -83,6 +106,14 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], ArchivesController.prototype, "findOneDocument", null);
 __decorate([
+    (0, common_1.Delete)('documents/:id'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], ArchivesController.prototype, "removeDocument", null);
+__decorate([
     (0, common_1.Post)('folders'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER),
     __param(0, (0, common_1.Body)()),
@@ -93,8 +124,9 @@ __decorate([
 __decorate([
     (0, common_1.Get)('folders'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.MANAGER),
+    __param(0, (0, common_1.Query)('parentId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], ArchivesController.prototype, "findAllFolders", null);
 __decorate([
