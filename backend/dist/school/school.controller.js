@@ -57,6 +57,17 @@ let SchoolController = class SchoolController {
             logoUrl,
         };
     }
+    async uploadFavicon(file) {
+        if (!file) {
+            throw new common_1.BadRequestException('File not found');
+        }
+        const faviconUrl = `/uploads/school/${file.filename}`;
+        await this.schoolService.updateSetting('faviconUrl', faviconUrl);
+        return {
+            message: 'Favicon uploaded successfully',
+            faviconUrl,
+        };
+    }
     createDisciplineLog(createDisciplineLogDto) {
         return this.schoolService.createDisciplineLog(createDisciplineLogDto);
     }
@@ -193,6 +204,32 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], SchoolController.prototype, "uploadLogo", null);
+__decorate([
+    (0, common_1.Post)('settings/favicon'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file', {
+        storage: (0, multer_1.diskStorage)({
+            destination: './uploads/school',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+                cb(null, `favicon-${uniqueSuffix}${(0, path_1.extname)(file.originalname)}`);
+            },
+        }),
+        fileFilter: (req, file, cb) => {
+            if (!file.originalname.match(/\.(jpg|jpeg|png|gif|svg|ico)$/)) {
+                return cb(new common_1.BadRequestException('Only image or ico files are allowed'), false);
+            }
+            cb(null, true);
+        },
+        limits: {
+            fileSize: 1 * 1024 * 1024,
+        },
+    })),
+    __param(0, (0, common_1.UploadedFile)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], SchoolController.prototype, "uploadFavicon", null);
 __decorate([
     (0, common_1.Post)('discipline'),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TEACHER, role_enum_1.Role.MANAGER),

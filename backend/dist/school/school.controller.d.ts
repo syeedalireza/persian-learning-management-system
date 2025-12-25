@@ -18,6 +18,10 @@ export declare class SchoolController {
         message: string;
         logoUrl: string;
     }>;
+    uploadFavicon(file: Express.Multer.File): Promise<{
+        message: string;
+        faviconUrl: string;
+    }>;
     createDisciplineLog(createDisciplineLogDto: CreateDisciplineLogDto): Promise<import("./entities/discipline-log.entity").DisciplineLog>;
     findStudentDiscipline(studentId: string): Promise<import("./entities/discipline-log.entity").DisciplineLog[]>;
     createAcademicYear(createAcademicYearDto: CreateAcademicYearDto): Promise<import("./entities/academic-year.entity").AcademicYear>;

@@ -65,8 +65,8 @@ export class FilesService {
         );
 
         // Return the URL.
-        // For local dev, we return localhost.
-        const url = `http://localhost:9000/${this.bucketName}/${fileName}`;
+        const publicUrl = this.configService.get<string>('MINIO_PUBLIC_URL') || 'http://localhost:9000';
+        const url = `${publicUrl}/${this.bucketName}/${fileName}`;
 
         const newFile = this.fileRepository.create({
             filename: file.originalname,

@@ -1,5 +1,6 @@
 import './globals.css'
 import type { Metadata } from 'next'
+import FaviconProvider from '../components/FaviconProvider'
 
 export const metadata: Metadata = {
     title: 'پلتفرم آموزشی',
@@ -16,7 +17,10 @@ export default function RootLayout({
             <head>
                 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
             </head>
-            <body>{children}</body>
+            <body>
+                <FaviconProvider />
+                {children}
+            </body>
         </html>
     )
 }

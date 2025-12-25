@@ -72,6 +72,11 @@ ul {
   }
 }
 
+@keyframes ticker {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
 .animate-slide-in {
   animation: slide-in 0.3s ease-out;
 }
@@ -82,6 +87,16 @@ ul {
 
 .animate-scale-in {
   animation: scale-in 0.2s ease-out;
+}
+
+.animate-ticker {
+  animation: ticker 30s linear infinite;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.animate-ticker:hover {
+    animation-play-state: paused;
 }
 
 /* Utilities */

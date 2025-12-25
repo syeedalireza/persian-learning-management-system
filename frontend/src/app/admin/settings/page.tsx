@@ -15,6 +15,7 @@ export default function SchoolSettingsPage() {
         schoolName: '',
         schoolDescription: '',
         logoUrl: '',
+        faviconUrl: '',
         address: '',
         phone: '',
         email: '',
@@ -74,6 +75,28 @@ export default function SchoolSettingsPage() {
         }
     };
 
+    const handleFaviconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (!e.target.files || e.target.files.length === 0) return;
+        
+        const file = e.target.files[0];
+        const formData = new FormData();
+        formData.append('file', file);
+
+        setIsUploading(true);
+        try {
+            const response = await api.post('/school/settings/favicon', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            setSettings(prev => ({ ...prev, faviconUrl: response.data.faviconUrl }));
+            showToast('فاوآیکون با موفقیت آپلود شد', 'success');
+        } catch (error) {
+            console.error('Failed to upload favicon:', error);
+            showToast('خطا در آپلود فاوآیکون', 'error');
+        } finally {
+            setIsUploading(false);
+        }
+    };
+
     if (isLoading) {
         return (
             <div className="flex justify-center items-center h-64">
@@ -95,7 +118,7 @@ export default function SchoolSettingsPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Logo Section */}
+                {/* Logo & Favicon Section */}
                 <div className="md:col-span-1 space-y-4">
                     <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 text-center">
                         <label className="block text-sm font-medium text-gray-700 mb-4">لوگوی مدرسه</label>
@@ -123,6 +146,34 @@ export default function SchoolSettingsPage() {
                             </label>
                         </div>
                         <p className="text-xs text-gray-500">فرمت‌های مجاز: JPG, PNG, GIF</p>
+                    </div>
+
+                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 text-center">
+                        <label className="block text-sm font-medium text-gray-700 mb-4">فاوآیکون (Favicon)</label>
+                        <div className="relative w-24 h-24 mx-auto mb-4 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden group">
+                            {settings.faviconUrl ? (
+                                <img 
+                                    src={api.defaults.baseURL?.replace('/api', '') + settings.faviconUrl} 
+                                    alt="School Favicon" 
+                                    className="w-16 h-16 object-contain"
+                                />
+                            ) : (
+                                <div className="text-gray-300 font-bold text-xs">Favicon</div>
+                            )}
+                            
+                            <label className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                                <Upload size={20} className="mb-1" />
+                                <span className="text-[10px]">تغییر</span>
+                                <input 
+                                    type="file" 
+                                    accept="image/*,.ico" 
+                                    className="hidden" 
+                                    onChange={handleFaviconUpload}
+                                    disabled={isUploading}
+                                />
+                            </label>
+                        </div>
+                        <p className="text-xs text-gray-500">فرمت‌های مجاز: ICO, PNG</p>
                     </div>
                 </div>
 

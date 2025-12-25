@@ -74,6 +74,40 @@ export class SchoolController {
         };
     }
 
+    @Post('settings/favicon')
+    @Roles(Role.ADMIN)
+    @UseInterceptors(FileInterceptor('file', {
+        storage: diskStorage({
+            destination: './uploads/school',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+                cb(null, `favicon-${uniqueSuffix}${extname(file.originalname)}`);
+            },
+        }),
+        fileFilter: (req, file, cb) => {
+            if (!file.originalname.match(/\.(jpg|jpeg|png|gif|svg|ico)$/)) {
+                return cb(new BadRequestException('Only image or ico files are allowed'), false);
+            }
+            cb(null, true);
+        },
+        limits: {
+            fileSize: 1 * 1024 * 1024, // 1MB
+        },
+    }))
+    async uploadFavicon(@UploadedFile() file: Express.Multer.File) {
+        if (!file) {
+            throw new BadRequestException('File not found');
+        }
+
+        const faviconUrl = `/uploads/school/${file.filename}`;
+        await this.schoolService.updateSetting('faviconUrl', faviconUrl);
+
+        return {
+            message: 'Favicon uploaded successfully',
+            faviconUrl,
+        };
+    }
+
     // Discipline
     @Post('discipline')
     @Roles(Role.ADMIN, Role.TEACHER, Role.MANAGER)
