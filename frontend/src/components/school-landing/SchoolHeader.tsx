@@ -1,3 +1,5 @@
+'use client';
+
 import styles from './SchoolLanding.module.css';
 import Link from 'next/link';
 import { Calendar, Phone, Instagram, Send, Monitor } from 'lucide-react';
