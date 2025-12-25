@@ -7,7 +7,7 @@ import Cookies from 'js-cookie';
 import NoticeBoard from '../../components/NoticeBoard';
 
 export default function LoginPage() {
-    const [email, setEmail] = useState('');
+    const [nationalCode, setNationalCode] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -18,7 +18,7 @@ export default function LoginPage() {
         setError('');
         setIsLoading(true);
         try {
-            const response = await api.post('/auth/login', { email, password });
+            const response = await api.post('/auth/login', { nationalCode, password });
             const { access_token, user } = response.data;
             Cookies.set('access_token', access_token);
             
@@ -87,19 +87,19 @@ export default function LoginPage() {
 
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     <div>
-                        <label htmlFor="email" style={{ 
+                        <label htmlFor="nationalCode" style={{ 
                             display: 'block', 
                             marginBottom: '0.5rem', 
                             fontSize: '0.875rem', 
                             fontWeight: '500', 
                             color: 'var(--text-main)' 
-                        }}>آدرس ایمیل</label>
+                        }}>کد ملی</label>
                         <input
-                            id="email"
-                            type="email"
-                            placeholder="name@example.com"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            id="nationalCode"
+                            type="text"
+                            placeholder="1234567890"
+                            value={nationalCode}
+                            onChange={(e) => setNationalCode(e.target.value)}
                             required
                             style={{ 
                                 width: '100%', 
