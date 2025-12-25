@@ -1,0 +1,4 @@
+# Keep directory structure but ignore all content
+*
+!.gitkeep
+
