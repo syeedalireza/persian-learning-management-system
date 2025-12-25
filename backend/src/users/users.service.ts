@@ -79,6 +79,7 @@ export class UsersService implements OnModuleInit {
                 sp.fatherName = 'DemoFather';
                 sp.studentCode = demoNationalCode;
                 sp.major = 'General';
+                sp.parentPhone = '09120000000';
                 existingUser.studentProfile = sp;
                 updated = true;
             }
@@ -115,6 +116,7 @@ export class UsersService implements OnModuleInit {
             sp.fatherName = 'DemoFather';
             sp.studentCode = demoNationalCode;
             sp.major = 'General';
+            sp.parentPhone = '09120000000';
             newUser.studentProfile = sp;
 
             const tp = new TeacherProfile();
