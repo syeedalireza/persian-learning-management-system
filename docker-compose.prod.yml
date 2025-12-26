@@ -96,8 +96,8 @@ services:
     volumes:
       - ./nginx/templates:/etc/nginx/templates
       - ./nginx/conf.d:/etc/nginx/conf.d
-      - certbot_conf:/etc/letsencrypt
-      - certbot_www:/var/www/certbot
+      - ./nginx/certbot/conf:/etc/letsencrypt
+      - ./nginx/certbot/www:/var/www/certbot
       - uploads_data:/app/uploads
     depends_on:
       - backend
@@ -109,8 +109,8 @@ services:
     image: certbot/certbot
     container_name: lms-certbot
     volumes:
-      - certbot_conf:/etc/letsencrypt
-      - certbot_www:/var/www/certbot
+      - ./nginx/certbot/conf:/etc/letsencrypt
+      - ./nginx/certbot/www:/var/www/certbot
     networks:
       - lms-network
 
@@ -118,8 +118,6 @@ volumes:
   mysql_data:
   minio_data:
   uploads_data:
-  certbot_conf:
-  certbot_www:
 
 networks:
   lms-network:
