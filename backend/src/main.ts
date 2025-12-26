@@ -19,7 +19,13 @@ async function bootstrap() {
   // Security: CORS configuration
   app.enableCors({
     origin: process.env.NODE_ENV === 'production' 
-      ? ['https://lms.khatamonline.com', 'https://khatamonline.com', 'https://www.khatamonline.com'] // Production domains
+      ? [
+          'https://lms.khatamonline.com', 
+          'https://khatamonline.com', 
+          'https://www.khatamonline.com',
+          'https://localhost',
+          process.env.DOMAIN_NAME ? `https://${process.env.DOMAIN_NAME}` : ''
+        ].filter(Boolean)
       : ['http://localhost:3000', 'http://localhost', 'http://127.0.0.1:3000', 'http://127.0.0.1'], // Development domains
     credentials: true,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
