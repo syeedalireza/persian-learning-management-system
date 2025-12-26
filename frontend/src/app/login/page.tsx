@@ -32,7 +32,11 @@ export default function LoginPage() {
                 router.push('/student');
             }
         } catch (err: any) {
-            console.error('Login error:', err);
+            console.error('Login error full object:', err);
+            console.error('Login error config:', err.config);
+            console.error('Login error request:', err.request);
+            console.error('Login error response:', err.response);
+            
             const message = err.response?.data?.message || err.message || 'ورود ناموفق بود. لطفاً اطلاعات خود را بررسی کنید.';
             setError(Array.isArray(message) ? message.join(', ') : message);
         } finally {
