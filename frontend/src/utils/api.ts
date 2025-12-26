@@ -2,7 +2,7 @@ import axios from 'axios';
 import Cookies from 'js-cookie';
 
 const api = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:3001'), // Backend URL
+    baseURL: process.env.NEXT_PUBLIC_API_URL || '/api', // Default to relative path for production
     headers: {
         'Content-Type': 'application/json',
     },
