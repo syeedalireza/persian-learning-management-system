@@ -11,6 +11,9 @@ async function bootstrap() {
   // Security: Helmet for HTTP headers
   app.use(helmet());
 
+  // Global API Prefix
+  app.setGlobalPrefix('api');
+
   // Serve static files (uploads)
   app.useStaticAssets(join(__dirname, '..', 'uploads'), {
     prefix: '/uploads/',
