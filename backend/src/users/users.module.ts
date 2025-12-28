@@ -9,6 +9,8 @@ import { TeacherProfile } from './entities/teacher-profile.entity';
 import { ConfigModule } from '@nestjs/config';
 import { UsersController } from './users.controller';
 import { TeachersController } from './teachers.controller';
+import { ParentsController } from './parents.controller';
+import { ParentsService } from './parents.service';
 
 @Module({
     imports: [
@@ -18,8 +20,8 @@ import { TeachersController } from './teachers.controller';
             dest: './uploads/profiles',
         }),
     ],
-    providers: [UsersService, TeachersService],
-    controllers: [UsersController, TeachersController],
-    exports: [UsersService, TeachersService],
+    providers: [UsersService, TeachersService, ParentsService],
+    controllers: [UsersController, TeachersController, ParentsController],
+    exports: [UsersService, TeachersService, ParentsService],
 })
 export class UsersModule { }

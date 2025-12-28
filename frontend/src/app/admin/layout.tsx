@@ -22,7 +22,8 @@ import {
     UserCircle,
     GraduationCap,
     UserCog,
-    Files
+    Files,
+    Contact
 } from 'lucide-react';
 
 export default function AdminLayout({
@@ -76,6 +77,7 @@ export default function AdminLayout({
     const navigation = [
         { name: 'داشبورد', href: '/admin', icon: LayoutDashboard },
         { name: 'مدیریت دانش‌آموزان', href: '/admin/students', icon: Users },
+        { name: 'مدیریت والدین', href: '/admin/parents', icon: Contact },
         { name: 'معلم‌ها و اساتید', href: '/admin/teachers', icon: GraduationCap },
         { name: 'مدیریت کاربران (سیستم)', href: '/admin/users', icon: UserCog },
         { name: 'سال تحصیلی', href: '/admin/academic-years', icon: Calendar },

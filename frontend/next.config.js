@@ -13,6 +13,14 @@ const nextConfig = {
       },
     ],
   },
+  async rewrites() {
+    return [
+      {
+        source: '/api/:path*',
+        destination: 'http://lms-backend:3000/:path*',
+      },
+    ];
+  },
   webpack: (config) => {
     config.watchOptions = {
       poll: 1000,

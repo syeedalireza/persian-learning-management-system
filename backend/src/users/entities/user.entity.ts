@@ -1,4 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, OneToMany, ManyToOne, OneToOne } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, OneToMany, ManyToOne, OneToOne, ManyToMany, JoinTable } from 'typeorm';
 import { Role } from '../../common/enums/role.enum';
 import { Enrollment } from '../../courses/entities/enrollment.entity';
 import { Classroom } from '../../school/entities/classroom.entity';
@@ -57,6 +57,23 @@ export class User {
 
     @OneToMany(() => Enrollment, (enrollment) => enrollment.user)
     enrollments: Enrollment[];
+
+    @ManyToMany(() => User, (user) => user.parents)
+    @JoinTable({
+        name: 'parent_student_relations',
+        joinColumn: {
+            name: 'parent_id',
+            referencedColumnName: 'id',
+        },
+        inverseJoinColumn: {
+            name: 'student_id',
+            referencedColumnName: 'id',
+        },
+    })
+    children: User[];
+
+    @ManyToMany(() => User, (user) => user.children)
+    parents: User[];
 
     // Ideally, Classroom assignment should be in a separate history table (ClassEnrollments),
     // but sticking to user.classroom for current assignment as per previous code,

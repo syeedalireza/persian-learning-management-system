@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import api from '../../../utils/api';
 
 interface UserProfile {
   id: string;
@@ -57,23 +58,9 @@ export default function ProfilePage() {
 
   const fetchProfile = async () => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        router.push('/login');
-        return;
-      }
-
-      const response = await fetch('http://localhost:3000/users/profile/me', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('خطا در دریافت اطلاعات پروفایل');
-      }
-
-      const data = await response.json();
+      const response = await api.get('/users/profile/me');
+      const data = response.data;
+      
       setProfile(data);
       setFormData({
         firstName: data.firstName || '',
@@ -82,10 +69,14 @@ export default function ProfilePage() {
         phone: data.phone || '',
         address: data.address || '',
       });
-      setPreviewUrl(data.profileImage ? `http://localhost:3000${data.profileImage}` : null);
-      setSignaturePreviewUrl(data.signatureImage ? `http://localhost:3000${data.signatureImage}` : null);
+      
+      // Use proxy path for images to avoid exposing backend port directly
+      // Assumes data.profileImage starts with /uploads/ or similar relative path from backend root
+      setPreviewUrl(data.profileImage ? `/api${data.profileImage}` : null);
+      setSignaturePreviewUrl(data.signatureImage ? `/api${data.signatureImage}` : null);
+
     } catch (err: any) {
-      setError(err.message);
+      setError(err.response?.data?.message || err.message || 'خطا در دریافت اطلاعات پروفایل');
     } finally {
       setLoading(false);
     }
@@ -97,27 +88,15 @@ export default function ProfilePage() {
     setSuccessMessage(null);
 
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/users/profile/me', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        throw new Error('خطا در بروزرسانی پروفایل');
-      }
-
-      const data = await response.json();
+      const response = await api.patch('/users/profile/me', formData);
+      const data = response.data;
+      
       setProfile(data);
       setIsEditing(false);
       setSuccessMessage('پروفایل با موفقیت بروزرسانی شد');
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
-      setError(err.message);
+       setError(err.response?.data?.message || err.message || 'خطا در بروزرسانی پروفایل');
     }
   };
 
@@ -132,26 +111,13 @@ export default function ProfilePage() {
     }
 
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/users/profile/change-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(passwordData),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'خطا در تغییر رمز عبور');
-      }
-
+      await api.post('/users/profile/change-password', passwordData);
+      
       setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setSuccessMessage('رمز عبور با موفقیت تغییر یافت');
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
-      setError(err.message);
+       setError(err.response?.data?.message || err.message || 'خطا در تغییر رمز عبور');
     }
   };
 
@@ -189,25 +155,21 @@ export default function ProfilePage() {
     formData.append('file', selectedSignature);
 
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/users/profile/upload-signature', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formData,
+      // api instance automatically sets Content-Type to application/json usually,
+      // but for FormData axios sets it correctly to multipart/form-data with boundary.
+      // We should let axios handle it.
+      const response = await api.post('/users/profile/upload-signature', formData, {
+          headers: {
+              'Content-Type': 'multipart/form-data',
+          }
       });
 
-      if (!response.ok) {
-        throw new Error('خطا در آپلود امضا');
-      }
-
-      const data = await response.json();
+      const data = response.data;
       setSuccessMessage(data.message);
       fetchProfile();
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
-      setError(err.message);
+       setError(err.response?.data?.message || err.message || 'خطا در آپلود امضا');
     }
   };
 
@@ -221,25 +183,18 @@ export default function ProfilePage() {
     formData.append('file', selectedFile);
 
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/users/profile/upload-image', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formData,
+      const response = await api.post('/users/profile/upload-image', formData, {
+          headers: {
+              'Content-Type': 'multipart/form-data',
+          }
       });
-
-      if (!response.ok) {
-        throw new Error('خطا در آپلود تصویر');
-      }
-
-      const data = await response.json();
+      
+      const data = response.data;
       setSuccessMessage(data.message);
       fetchProfile();
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
-      setError(err.message);
+       setError(err.response?.data?.message || err.message || 'خطا در آپلود تصویر');
     }
   };
 
