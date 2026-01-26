@@ -14,5 +14,9 @@ export class GradeLevel {
 
     @OneToMany(() => Classroom, (classroom) => classroom.gradeLevel)
     classrooms: Classroom[];
+
+    // Subjects for this grade level
+    // Note: Due to circular dependency, we don't import Subject here
+    // Use repository to query subjects by gradeLevelId when needed
 }
 

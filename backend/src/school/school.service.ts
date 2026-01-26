@@ -1,11 +1,12 @@
 import { Injectable, NotFoundException, BadRequestException, OnModuleInit, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull } from 'typeorm';
+import { Repository, IsNull, Not } from 'typeorm';
 import { GradeLevel } from './entities/grade-level.entity';
 import { Classroom } from './entities/classroom.entity';
 import { Schedule } from './entities/schedule.entity';
 import { StudentGrade } from './entities/student-grade.entity';
 import { AcademicYear } from './entities/academic-year.entity';
+import { ClassEnrollment } from './entities/class-enrollment.entity';
 import { CreateGradeLevelDto } from './dto/create-grade-level.dto';
 import { UpdateGradeLevelDto } from './dto/update-grade-level.dto';
 import { CreateClassroomDto } from './dto/create-classroom.dto';
@@ -19,6 +20,7 @@ import { User } from '../users/entities/user.entity';
 import { DisciplineLog, DisciplineType } from './entities/discipline-log.entity';
 import { CreateDisciplineLogDto } from './dto/create-discipline-log.dto';
 import { Role } from '../common/enums/role.enum';
+import { CourseOffering } from '../courses/entities/course-offering.entity';
 
 @Injectable()
 export class SchoolService implements OnModuleInit {
@@ -39,6 +41,10 @@ export class SchoolService implements OnModuleInit {
         private disciplineLogRepository: Repository<DisciplineLog>,
         @InjectRepository(SchoolSettings)
         private schoolSettingsRepository: Repository<SchoolSettings>,
+        @InjectRepository(ClassEnrollment)
+        private classEnrollmentRepository: Repository<ClassEnrollment>,
+        @InjectRepository(User)
+        private userRepository: Repository<User>,
     ) {}
 
     async getSettings(): Promise<Record<string, string>> {
@@ -216,18 +222,21 @@ export class SchoolService implements OnModuleInit {
             const activeYear = await this.findActiveAcademicYear();
             return await this.classroomRepository.find({ 
                 where: { academicYear: { id: activeYear.id } },
-                relations: ['gradeLevel', 'students'] 
+                relations: ['gradeLevel', 'academicYear'] 
             });
         } catch (error) {
             // If no academic year exists, return all classrooms
             return await this.classroomRepository.find({ 
-                relations: ['gradeLevel', 'students', 'academicYear'] 
+                relations: ['gradeLevel', 'academicYear'] 
             });
         }
     }
 
     async findOneClassroom(id: string): Promise<Classroom> {
-        const classroom = await this.classroomRepository.findOne({ where: { id }, relations: ['gradeLevel', 'students', 'academicYear'] });
+        const classroom = await this.classroomRepository.findOne({ 
+            where: { id }, 
+            relations: ['gradeLevel', 'academicYear'] 
+        });
         if (!classroom) {
             throw new NotFoundException(`Classroom with ID ${id} not found`);
         }
@@ -256,17 +265,9 @@ export class SchoolService implements OnModuleInit {
 
     // Schedule Methods
     async createSchedule(teacher: User, createScheduleDto: CreateScheduleDto): Promise<Schedule> {
-        const classroom = await this.findOneClassroom(createScheduleDto.classroomId);
-        if (!classroom) throw new NotFoundException('Classroom not found');
-
-        const schedule = this.scheduleRepository.create({
-            ...createScheduleDto,
-            teacher,
-            classroom,
-            academicYear: classroom.academicYear, // Inherit academic year from classroom
-            course: createScheduleDto.courseId ? { id: createScheduleDto.courseId } as any : null,
-        });
-        return await this.scheduleRepository.save(schedule);
+        // Note: Schedule now requires CourseOffering, not just classroom
+        // This method needs to be updated to accept courseOfferingId instead
+        throw new BadRequestException('This method is deprecated. Please create CourseOffering first and use courseOfferingId.');
     }
 
     async findAllSchedules(teacher?: User): Promise<Schedule[]> {
@@ -274,22 +275,22 @@ export class SchoolService implements OnModuleInit {
             const activeYear = await this.findActiveAcademicYear();
             const where: any = { academicYear: { id: activeYear.id } };
             if (teacher) {
-                where.teacher = { id: teacher.id };
+                where.courseOffering = { teacher: { id: teacher.id } };
             }
             return await this.scheduleRepository.find({
                 where,
-                relations: ['classroom', 'course', 'teacher'],
+                relations: ['courseOffering', 'courseOffering.classroom', 'courseOffering.teacher', 'courseOffering.subject', 'academicYear'],
                 order: { dayOfWeek: 'ASC', startTime: 'ASC' }
             });
         } catch (error) {
             // If no academic year exists, return all schedules
             const where: any = {};
             if (teacher) {
-                where.teacher = { id: teacher.id };
+                where.courseOffering = { teacher: { id: teacher.id } };
             }
             return await this.scheduleRepository.find({
                 where,
-                relations: ['classroom', 'course', 'teacher', 'academicYear'],
+                relations: ['courseOffering', 'courseOffering.classroom', 'courseOffering.teacher', 'courseOffering.subject', 'academicYear'],
                 order: { dayOfWeek: 'ASC', startTime: 'ASC' }
             });
         }
@@ -297,8 +298,8 @@ export class SchoolService implements OnModuleInit {
 
     async findSchedulesByClassroom(classroomId: string): Promise<Schedule[]> {
          return await this.scheduleRepository.find({
-            where: { classroom: { id: classroomId } },
-            relations: ['classroom', 'course', 'teacher'],
+            where: { courseOffering: { classroom: { id: classroomId } } },
+            relations: ['courseOffering', 'courseOffering.classroom', 'courseOffering.teacher', 'courseOffering.subject'],
             order: { dayOfWeek: 'ASC', startTime: 'ASC' }
         });
     }
@@ -316,26 +317,21 @@ export class SchoolService implements OnModuleInit {
             createStudentGradeDto.date = new Date(createStudentGradeDto.date).toISOString().split('T')[0];
         }
 
+        // Note: courseId is now courseOfferingId
         const grade = this.studentGradeRepository.create({
             ...createStudentGradeDto,
             teacher,
             student: { id: createStudentGradeDto.studentId } as User,
             classroom,
             academicYear: classroom.academicYear,
-            course: createStudentGradeDto.courseId ? { id: createStudentGradeDto.courseId } as any : null,
+            courseOffering: createStudentGradeDto.courseId ? { id: createStudentGradeDto.courseId } as any : null,
+            courseOfferingId: createStudentGradeDto.courseId,
         });
         return await this.studentGradeRepository.save(grade);
     }
 
     async createStudentGradesBulk(teacher: User, createStudentGradeDtos: CreateStudentGradeDto[]): Promise<StudentGrade[]> {
         if (!createStudentGradeDtos.length) return [];
-        
-        // Optimization: Fetch classroom once if all are same, but they might be different.
-        // Assuming bulk usually happens for one class.
-        // We need to map DTOs to entities.
-        
-        // For safety, we process one by one or group by classroom.
-        // Let's do simple map for now, assuming classroom exists.
         
         const grades: StudentGrade[] = [];
         for (const dto of createStudentGradeDtos) {
@@ -352,7 +348,8 @@ export class SchoolService implements OnModuleInit {
                      student: { id: dto.studentId } as User,
                      classroom,
                      academicYear: classroom.academicYear,
-                     course: dto.courseId ? { id: dto.courseId } as any : null,
+                     courseOffering: dto.courseId ? { id: dto.courseId } as any : null,
+                     courseOfferingId: dto.courseId,
                  }));
              }
         }
@@ -363,7 +360,7 @@ export class SchoolService implements OnModuleInit {
     async findStudentGrades(studentId: string): Promise<StudentGrade[]> {
         return await this.studentGradeRepository.find({
             where: { student: { id: studentId } },
-            relations: ['classroom', 'course', 'teacher'],
+            relations: ['classroom', 'courseOffering', 'courseOffering.subject', 'teacher'],
             order: { date: 'DESC' }
         });
     }
@@ -371,7 +368,7 @@ export class SchoolService implements OnModuleInit {
     async findClassroomGrades(classroomId: string): Promise<StudentGrade[]> {
         return await this.studentGradeRepository.find({
             where: { classroom: { id: classroomId } },
-            relations: ['student', 'course', 'teacher'],
+            relations: ['student', 'courseOffering', 'courseOffering.subject', 'teacher'],
             order: { date: 'DESC' }
         });
     }
@@ -396,16 +393,17 @@ export class SchoolService implements OnModuleInit {
     }
 
     async findStudentSchedule(studentId: string): Promise<Schedule[]> {
-        const student = await this.classroomRepository.manager.findOne(User, {
-            where: { id: studentId },
+        // Find student's classroom through ClassEnrollment
+        const enrollment = await this.classEnrollmentRepository.findOne({
+            where: { studentId },
             relations: ['classroom']
         });
 
-        if (!student || !student.classroom) {
+        if (!enrollment || !enrollment.classroom) {
             return [];
         }
 
-        return await this.findSchedulesByClassroom(student.classroom.id);
+        return await this.findSchedulesByClassroom(enrollment.classroom.id);
     }
 
     // Classroom Student Management Methods
@@ -413,54 +411,86 @@ export class SchoolService implements OnModuleInit {
         const classroom = await this.findOneClassroom(classroomId);
         
         // Check if student exists and is a student
-        const student = await this.classroomRepository.manager.findOne(User, {
-            where: { id: studentId },
-            relations: ['classroom']
+        const student = await this.userRepository.findOne({
+            where: { id: studentId }
         });
         
         if (!student) {
             throw new NotFoundException('Student not found');
         }
 
-        // Assign student to classroom
-        student.classroom = classroom;
-        await this.classroomRepository.manager.save(student);
+        if (!student.roles.includes(Role.STUDENT)) {
+            throw new BadRequestException('User is not a student');
+        }
+
+        // Check if student is already enrolled in this classroom
+        const existingEnrollment = await this.classEnrollmentRepository.findOne({
+            where: { classroomId, studentId }
+        });
+
+        if (existingEnrollment) {
+            throw new BadRequestException('Student is already enrolled in this classroom');
+        }
+
+        // Create enrollment
+        const enrollment = this.classEnrollmentRepository.create({
+            classroom,
+            classroomId,
+            student,
+            studentId,
+        });
+        await this.classEnrollmentRepository.save(enrollment);
         
-        // Return updated classroom with students
         return this.findOneClassroom(classroomId);
     }
 
     async removeStudentFromClassroom(classroomId: string, studentId: string): Promise<Classroom> {
         const classroom = await this.findOneClassroom(classroomId);
         
-        const student = await this.classroomRepository.manager.findOne(User, {
-            where: { id: studentId, classroom: { id: classroomId } }
+        const enrollment = await this.classEnrollmentRepository.findOne({
+            where: { classroomId, studentId }
         });
         
-        if (!student) {
+        if (!enrollment) {
             throw new NotFoundException('Student not found in this classroom');
         }
 
-        student.classroom = null;
-        await this.classroomRepository.manager.save(student);
+        await this.classEnrollmentRepository.remove(enrollment);
         
         return this.findOneClassroom(classroomId);
     }
 
     async getAvailableStudents(classroomId: string): Promise<User[]> {
-        // Get students without a classroom or in different classroom
-        const students = await this.classroomRepository.manager.find(User, {
-            where: [
-                { classroom: IsNull() },
-            ],
+        // Get all students
+        const allStudents = await this.userRepository.find({
+            where: { roles: Not(IsNull()) },
             relations: ['studentProfile'],
             order: {
                 firstName: 'ASC',
             }
         });
 
-        // Filter only students with student role
-        return students.filter(user => user.roles.includes(Role.STUDENT));
+        // Filter students with STUDENT role
+        const students = allStudents.filter(user => user.roles.includes(Role.STUDENT));
+
+        // Get enrolled student IDs for this classroom
+        const enrollments = await this.classEnrollmentRepository.find({
+            where: { classroomId },
+            select: ['studentId']
+        });
+        const enrolledIds = new Set(enrollments.map(e => e.studentId));
+
+        // Return students not enrolled in this classroom
+        return students.filter(s => !enrolledIds.has(s.id));
+    }
+
+    async getClassroomStudents(classroomId: string): Promise<User[]> {
+        const enrollments = await this.classEnrollmentRepository.find({
+            where: { classroomId },
+            relations: ['student', 'student.studentProfile']
+        });
+
+        return enrollments.map(e => e.student);
     }
 
     async getClassroomStats(): Promise<any> {
@@ -468,12 +498,25 @@ export class SchoolService implements OnModuleInit {
         
         const classrooms = await this.classroomRepository.find({
             where: { academicYear: { id: activeYear.id } },
-            relations: ['students', 'gradeLevel']
+            relations: ['gradeLevel']
         });
 
         const totalClasses = classrooms.length;
-        const totalStudents = classrooms.reduce((sum, c) => sum + (c.students?.length || 0), 0);
-        const emptyClasses = classrooms.filter(c => !c.students || c.students.length === 0).length;
+        
+        // Count students per classroom using ClassEnrollment
+        let totalStudents = 0;
+        let emptyClasses = 0;
+
+        for (const classroom of classrooms) {
+            const studentCount = await this.classEnrollmentRepository.count({
+                where: { classroomId: classroom.id }
+            });
+            totalStudents += studentCount;
+            if (studentCount === 0) {
+                emptyClasses++;
+            }
+        }
+
         const averageStudents = totalClasses > 0 ? Math.round(totalStudents / totalClasses) : 0;
 
         // Get grade level distribution

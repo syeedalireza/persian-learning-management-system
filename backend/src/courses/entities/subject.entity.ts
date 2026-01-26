@@ -1,4 +1,5 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { GradeLevel } from '../../school/entities/grade-level.entity';
 
 @Entity('subjects')
 export class Subject {
@@ -13,6 +14,13 @@ export class Subject {
 
     @Column({ unique: true })
     code: string; // Education Ministry Code
+
+    @ManyToOne(() => GradeLevel, { nullable: false })
+    @JoinColumn({ name: 'gradeLevelId' })
+    gradeLevel: GradeLevel;
+
+    @Column()
+    gradeLevelId: number;
 
     @CreateDateColumn()
     createdAt: Date;

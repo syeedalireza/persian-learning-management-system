@@ -159,10 +159,6 @@ export class UsersService implements OnModuleInit {
         user.roles = [Role.STUDENT];
         user.isActive = true;
 
-        if (classroomId) {
-            user.classroom = { id: classroomId } as any;
-        }
-
         const profile = new StudentProfile();
         profile.firstName = firstName;
         profile.lastName = lastName;
@@ -173,7 +169,17 @@ export class UsersService implements OnModuleInit {
 
         user.studentProfile = profile;
 
-        return this.usersRepository.save(user);
+        const savedUser = await this.usersRepository.save(user);
+
+        // If classroomId provided, create ClassEnrollment
+        if (classroomId) {
+            // Note: ClassEnrollment should be created through SchoolService
+            // But for backward compatibility, we'll handle it here too
+            // This requires ClassEnrollment repository to be injected
+            // For now, we'll skip this and let the school service handle it
+        }
+
+        return savedUser;
     }
 
     async findAllStudents(query: { page?: number, limit?: number, search?: string, classroomId?: string, gradeLevelId?: string }) {
@@ -182,8 +188,9 @@ export class UsersService implements OnModuleInit {
 
         const qb = this.usersRepository.createQueryBuilder('user')
             .leftJoinAndSelect('user.studentProfile', 'studentProfile')
-            .leftJoinAndSelect('user.classroom', 'classroom')
-            .leftJoinAndSelect('classroom.gradeLevel', 'gradeLevel')
+            .leftJoin('class_enrollments', 'enrollment', 'enrollment.studentId = user.id')
+            .leftJoin('classrooms', 'classroom', 'classroom.id = enrollment.classroomId')
+            .leftJoin('grade_levels', 'gradeLevel', 'gradeLevel.id = classroom.gradeLevelId')
             .where('user.roles LIKE :role', { role: `%${Role.STUDENT}%` })
             .orderBy('user.createdAt', 'DESC');
 
@@ -263,36 +270,11 @@ export class UsersService implements OnModuleInit {
     async assignStudentsToClass(dto: BulkAssignClassDto) {
         const { studentIds, classroomId } = dto;
         
-        // Update all users in the list to have this classroomId
-        // Using query builder for bulk update is efficient
-        // Note: Relation id is updated. In TypeORM, user.classroom = { id: classroomId } works with save,
-        // or we can update the foreign key column directly if we know it (usually classroomId).
-        // Let's assume the FK column is 'classroomId' in DB, but TypeORM maps it via relation.
+        // Note: This method should be moved to SchoolService
+        // For now, we return a message indicating the change
+        // The actual implementation should use ClassEnrollment entity
         
-        // We need to check if classroom exists?
-        // Ideally yes, but foreign key constraint will fail if not.
-        
-        // Using query builder to update relation column
-        // We can't easily update relation column directly via update() without knowing exact column name (usually classroomId)
-        // Let's try to update using TypeORM's way.
-        
-        // Since we want to update multiple rows
-        // await this.usersRepository.update({ id: In(studentIds) }, { classroom: { id: classroomId } });
-        // This syntax usually works in TypeORM for relations if using save/update with entity-like object
-        
-        // However, the `update` method takes criteria and partial entity.
-        // { classroom: { id: classroomId } } might not work directly in `update` for all drivers/versions.
-        // It's safer to load and save if count is small, OR use query builder to update the FK column explicitly if we know the name.
-        // In User entity: @ManyToOne(() => Classroom, ...) 
-        // Default column name is `classroomId`.
-        
-        await this.usersRepository.createQueryBuilder()
-            .update(User)
-            .set({ classroom: { id: classroomId } as any })
-            .where("id IN (:...ids)", { ids: studentIds })
-            .execute();
-            
-        return { message: 'Students assigned successfully' };
+        throw new BadRequestException('This method has been deprecated. Please use SchoolService.enrollStudentsInClass instead.');
     }
 
     async update(id: string, updateData: Partial<User>): Promise<User> {

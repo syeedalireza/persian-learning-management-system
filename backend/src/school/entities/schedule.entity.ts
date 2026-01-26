@@ -1,33 +1,22 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn } from 'typeorm';
-import { User } from '../../users/entities/user.entity';
-import { Classroom } from './classroom.entity';
-import { Course } from '../../courses/entities/course.entity';
-import { Lesson } from '../../courses/entities/lesson.entity';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn, JoinColumn } from 'typeorm';
 import { DayOfWeek } from '../../common/enums/day-of-week.enum';
 import { AcademicYear } from './academic-year.entity';
+import { CourseOffering } from '../../courses/entities/course-offering.entity';
 
 @Entity('schedules')
 export class Schedule {
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
-    @ManyToOne(() => User, { nullable: true })
-    teacher: User;
+    @ManyToOne(() => CourseOffering, { nullable: false })
+    @JoinColumn({ name: 'courseOfferingId' })
+    courseOffering: CourseOffering;
 
-    @ManyToOne(() => Classroom, { nullable: true })
-    classroom: Classroom;
+    @Column()
+    courseOfferingId: string;
 
-    @ManyToOne(() => AcademicYear, { nullable: true })
+    @ManyToOne(() => AcademicYear, { nullable: false })
     academicYear: AcademicYear;
-
-    @ManyToOne(() => Course, { nullable: true })
-    course: Course;
-
-    @ManyToOne(() => Lesson, { nullable: true, eager: true })
-    lesson: Lesson;
-
-    @Column({ nullable: true })
-    subject: string; // If not linked to a specific Course entity
 
     @Column({
         type: 'enum',

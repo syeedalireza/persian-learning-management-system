@@ -17,7 +17,7 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://lms-backend:3000/:path*',
+        destination: 'http://lms-backend:3000/api/:path*',
       },
     ];
   },

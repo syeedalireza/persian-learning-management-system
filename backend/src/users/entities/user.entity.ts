@@ -75,13 +75,6 @@ export class User {
     @ManyToMany(() => User, (user) => user.children)
     parents: User[];
 
-    // Ideally, Classroom assignment should be in a separate history table (ClassEnrollments),
-    // but sticking to user.classroom for current assignment as per previous code,
-    // though the requirement asks for "ClassEnrollments".
-    // I will keep this for convenience or legacy support, but will implement ClassEnrollments separately too.
-    @ManyToOne(() => Classroom, (classroom) => classroom.students, { nullable: true })
-    classroom: Classroom | null;
-
     @CreateDateColumn()
     createdAt: Date;
 

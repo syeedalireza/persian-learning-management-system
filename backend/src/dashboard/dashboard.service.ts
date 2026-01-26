@@ -99,21 +99,20 @@ export class DashboardService {
     // Simplified time check - just returning all schedules for today for now
     // In a real app, we'd filter by time range
     
-    // Fetch from Schedule (School module) or WeeklySchedule (Courses module)
-    // Assuming Schedule is the master schedule for classrooms
+    // Fetch from Schedule (School module)
     const schedules = await this.scheduleRepository.find({
       where: {
         dayOfWeek: dayOfWeek,
       },
-      relations: ['teacher', 'classroom', 'course'],
+      relations: ['courseOffering', 'courseOffering.classroom', 'courseOffering.teacher', 'courseOffering.subject'],
       take: 10, // Limit for dashboard
     });
 
     return schedules.map(s => ({
         id: s.id,
-        className: s.classroom?.title || 'Unknown Class',
-        teacherName: s.teacher ? `${s.teacher.firstName} ${s.teacher.lastName}` : 'Unknown',
-        subject: s.course?.title || s.subject || 'N/A',
+        className: s.courseOffering?.classroom?.title || 'Unknown Class',
+        teacherName: s.courseOffering?.teacher ? `${s.courseOffering.teacher.firstName} ${s.courseOffering.teacher.lastName}` : 'Unknown',
+        subject: s.courseOffering?.subject?.title || 'N/A',
         time: `${s.startTime} - ${s.endTime}`,
     }));
   }
@@ -169,7 +168,7 @@ export class DashboardService {
     // Simplified: Fetch random 3 low grades
     const lowGrades = await this.studentGradeRepository.find({
         where: { score: LessThan(12) },
-        relations: ['student', 'course'],
+        relations: ['student', 'courseOffering', 'courseOffering.subject'],
         take: 5,
     });
 
@@ -178,7 +177,7 @@ export class DashboardService {
         atRisk: lowGrades.map(g => ({
             id: g.student.id,
             name: `${g.student.firstName} ${g.student.lastName}`,
-            course: g.course?.title,
+            course: g.courseOffering?.subject?.title || 'N/A',
             score: g.score,
         })),
         teacherActivity: [
@@ -211,10 +210,10 @@ export class DashboardService {
     // 1. Right Now Widget
     const todaysSchedules = await this.scheduleRepository.find({
       where: {
-        teacher: { id: teacherId },
+        courseOffering: { teacher: { id: teacherId } },
         dayOfWeek: dayOfWeek,
       },
-      relations: ['classroom', 'course'],
+      relations: ['courseOffering', 'courseOffering.classroom', 'courseOffering.subject'],
       order: { startTime: 'ASC' }
     });
 
@@ -262,15 +261,15 @@ export class DashboardService {
     return {
       rightNow: currentClass ? {
         id: currentClass.id,
-        className: currentClass.classroom.title,
-        subject: currentClass.course?.title || currentClass.subject,
+        className: currentClass.courseOffering?.classroom?.title || 'N/A',
+        subject: currentClass.courseOffering?.subject?.title || 'N/A',
         startTime: currentClass.startTime,
         endTime: currentClass.endTime,
         virtualLink: 'https://skyroom.online/ch/school/class101',
       } : null,
       nextClass: nextClass ? {
-         className: nextClass.classroom.title,
-         subject: nextClass.course?.title || nextClass.subject,
+         className: nextClass.courseOffering?.classroom?.title || 'N/A',
+         subject: nextClass.courseOffering?.subject?.title || 'N/A',
          startTime: nextClass.startTime,
       } : null,
       tasks: {
@@ -294,24 +293,24 @@ export class DashboardService {
         return { error: 'Student not enrolled in any class' };
     }
 
-    const classId = classEnrollment.classId;
+    const classroomId = classEnrollment.classroomId;
     const today = new Date();
     const dayOfWeek = this.getDayOfWeek(today.getDay());
 
     // 2. Timeline (Schedule for today)
     const todaySchedule = await this.scheduleRepository.find({
         where: {
-            classroom: { id: classId },
+            courseOffering: { classroom: { id: classroomId } },
             dayOfWeek: dayOfWeek
         },
-        relations: ['course', 'teacher'],
+        relations: ['courseOffering', 'courseOffering.subject', 'courseOffering.teacher'],
         order: { startTime: 'ASC' }
     });
 
     // 3. Homework Hub (Assignments)
     // Find CourseOfferings for this class
     const offerings = await this.courseOfferingRepository.find({
-        where: { classroom: { id: classId } }
+        where: { classroom: { id: classroomId } }
     });
     const offeringIds = offerings.map(o => o.id);
 
@@ -333,7 +332,7 @@ export class DashboardService {
         where: { student: { id: studentId } },
         order: { date: 'DESC' },
         take: 5,
-        relations: ['course']
+        relations: ['courseOffering', 'courseOffering.subject']
     });
 
     // 5. Discipline (Absences)
@@ -352,7 +351,7 @@ export class DashboardService {
         headsUp: {
             timeline: todaySchedule.map(s => ({
                 id: s.id,
-                subject: s.course?.title || s.subject,
+                subject: s.courseOffering?.subject?.title || 'N/A',
                 time: `${s.startTime} - ${s.endTime}`,
                 isCurrent: this.isCurrentClass(s.startTime, s.endTime)
             })),
@@ -369,7 +368,7 @@ export class DashboardService {
         homework: assignments.map(a => ({
             id: a.id,
             title: a.title,
-            course: a.courseOffering?.subject?.title || 'Unknown Course', // Check relations
+            course: a.courseOffering?.subject?.title || 'Unknown Course',
             dueDate: a.dueDate,
             urgency: this.getUrgency(a.dueDate)
         })),
@@ -379,7 +378,7 @@ export class DashboardService {
                 title: g.title,
                 score: g.score,
                 maxScore: g.maxScore,
-                course: g.course?.title,
+                course: g.courseOffering?.subject?.title || 'N/A',
                 isTrendUp: true // Mock trend calculation for now
             })),
             trend: [] // TODO: Implement full trend logic

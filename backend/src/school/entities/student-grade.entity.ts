@@ -1,8 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, JoinColumn } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { Classroom } from './classroom.entity';
-import { Course } from '../../courses/entities/course.entity';
 import { AcademicYear } from './academic-year.entity';
+import { CourseOffering } from '../../courses/entities/course-offering.entity';
 
 @Entity('student_grades')
 export class StudentGrade {
@@ -21,8 +21,12 @@ export class StudentGrade {
     @ManyToOne(() => AcademicYear, { nullable: false })
     academicYear: AcademicYear;
 
-    @ManyToOne(() => Course, { nullable: true })
-    course: Course;
+    @ManyToOne(() => CourseOffering, { nullable: false })
+    @JoinColumn({ name: 'courseOfferingId' })
+    courseOffering: CourseOffering;
+
+    @Column()
+    courseOfferingId: string;
 
     @Column()
     title: string;

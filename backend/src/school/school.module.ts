@@ -11,6 +11,7 @@ import { ClassEnrollment } from './entities/class-enrollment.entity';
 import { DisciplineLog } from './entities/discipline-log.entity';
 import { Lesson } from '../courses/entities/lesson.entity';
 import { SchoolSettings } from './entities/school-settings.entity';
+import { User } from '../users/entities/user.entity';
 
 @Module({
     imports: [
@@ -23,7 +24,8 @@ import { SchoolSettings } from './entities/school-settings.entity';
             ClassEnrollment,
             DisciplineLog,
             Lesson,
-            SchoolSettings
+            SchoolSettings,
+            User
         ]),
     ],
     controllers: [SchoolController],
