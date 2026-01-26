@@ -15,11 +15,17 @@ import { SecretariatModule } from './secretariat/secretariat.module';
 import { ArchivesModule } from './archives/archives.module';
 import { SchoolModule } from './school/school.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { validate } from './config/env.validation';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate,
+      validationOptions: {
+        allowUnknown: true,
+        abortEarly: false,
+      },
     }),
     // Rate limiting: 100 requests per minute
     ThrottlerModule.forRoot([{
