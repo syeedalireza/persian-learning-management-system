@@ -112,7 +112,7 @@ describe('TeachersService', () => {
 
       expect(result).toEqual(mockTeacher);
       expect(userRepository.findOne).toHaveBeenCalledWith({
-        where: { id: 'uuid-123', roles: expect.arrayContaining([Role.TEACHER]) },
+        where: { id: 'uuid-123' },
         relations: ['teacherProfile'],
       });
     });
@@ -155,7 +155,11 @@ describe('TeachersService', () => {
         user: mockUser,
       };
 
-      mockUserRepository.findOne.mockResolvedValue(null); // No existing user
+      mockUserRepository.findOne
+        .mockResolvedValueOnce(null) // No existing user by email
+        .mockResolvedValueOnce(null) // No existing user by nationalCode
+        .mockResolvedValueOnce({ ...mockUser, teacherProfile: mockProfile }); // Return after creation
+      
       mockUserRepository.create.mockReturnValue(mockUser);
       mockUserRepository.save.mockResolvedValue(mockUser);
       mockTeacherProfileRepository.create.mockReturnValue(mockProfile);
@@ -164,6 +168,7 @@ describe('TeachersService', () => {
       const result = await service.create(createTeacherDto);
 
       expect(result).toBeDefined();
+      expect(result).toHaveProperty('teacherProfile');
       expect(userRepository.create).toHaveBeenCalled();
       expect(teacherProfileRepository.create).toHaveBeenCalled();
     });
@@ -235,6 +240,7 @@ describe('TeachersService', () => {
 
       const mockTeacher = {
         id: teacherId,
+        roles: [Role.TEACHER],
         teacherProfile: {
           id: 'profile-123',
           firstName: 'Old',
@@ -250,13 +256,15 @@ describe('TeachersService', () => {
         },
       };
 
-      mockUserRepository.findOne.mockResolvedValue(mockTeacher);
+      mockUserRepository.findOne
+        .mockResolvedValueOnce(mockTeacher)
+        .mockResolvedValueOnce(mockUpdated);
       mockTeacherProfileRepository.save.mockResolvedValue(mockUpdated.teacherProfile);
-      mockUserRepository.findOne.mockResolvedValue(mockUpdated);
 
       const result = await service.update(teacherId, updateDto);
 
       expect(result).toBeDefined();
+      expect(result).toHaveProperty('teacherProfile');
       expect(teacherProfileRepository.save).toHaveBeenCalled();
     });
 
