@@ -1,4 +1,5 @@
 import { Controller, Get, Body, Patch, Param, UseGuards, Post, Request, UseInterceptors, UploadedFile, BadRequestException, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage, memoryStorage } from 'multer';
 import { extname } from 'path';
@@ -14,19 +15,28 @@ import { BulkAssignClassDto } from './dto/bulk-assign-class.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 
+@ApiTags('Users')
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
+@ApiBearerAuth('JWT-auth')
 export class UsersController {
     constructor(private readonly usersService: UsersService) { }
 
     @Post()
     @Roles(Role.ADMIN)
+    @ApiOperation({ summary: 'Create a new user', description: 'Admin-only endpoint to create users' })
+    @ApiResponse({ status: 201, description: 'User created successfully' })
+    @ApiResponse({ status: 400, description: 'Bad request - validation failed' })
+    @ApiResponse({ status: 409, description: 'Conflict - user already exists' })
     create(@Body() createUserDto: CreateUserDto) {
         return this.usersService.create(createUserDto);
     }
 
     @Post('students')
     @Roles(Role.ADMIN)
+    @ApiOperation({ summary: 'Create a new student', description: 'Create student with profile information' })
+    @ApiResponse({ status: 201, description: 'Student created successfully' })
+    @ApiResponse({ status: 400, description: 'Bad request' })
     createStudent(@Body() createStudentDto: CreateStudentDto) {
         return this.usersService.createStudent(createStudentDto);
     }
@@ -57,6 +67,13 @@ export class UsersController {
 
     @Get('students')
     @Roles(Role.ADMIN, Role.TEACHER, Role.MANAGER)
+    @ApiOperation({ summary: 'Get all students', description: 'Retrieve paginated list of students with filters' })
+    @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
+    @ApiQuery({ name: 'search', required: false, type: String, description: 'Search by name or student code' })
+    @ApiQuery({ name: 'classroomId', required: false, type: String })
+    @ApiQuery({ name: 'gradeLevelId', required: false, type: String })
+    @ApiResponse({ status: 200, description: 'Students retrieved successfully' })
     findAllStudents(
         @Query('page') page?: number,
         @Query('limit') limit?: number,
@@ -75,6 +92,9 @@ export class UsersController {
 
     @Get()
     @Roles(Role.ADMIN, Role.TEACHER)
+    @ApiOperation({ summary: 'Get all users', description: 'Retrieve all users, optionally filtered by role' })
+    @ApiQuery({ name: 'role', required: false, enum: Role, description: 'Filter by user role' })
+    @ApiResponse({ status: 200, description: 'Users retrieved successfully' })
     findAll(@Query('role') role?: string) {
         return this.usersService.findAll(role);
     }
@@ -89,24 +109,52 @@ export class UsersController {
     
     @Get('profile/me')
     @UseGuards(JwtAuthGuard)
+    @ApiOperation({ summary: 'Get my profile', description: 'Get current authenticated user profile with activity' })
+    @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
+    @ApiResponse({ status: 401, description: 'Unauthorized' })
     async getMyProfile(@Request() req) {
         return this.usersService.getProfileWithActivity(req.user.userId);
     }
 
     @Patch('profile/me')
     @UseGuards(JwtAuthGuard)
+    @ApiOperation({ summary: 'Update my profile', description: 'Update current user profile information' })
+    @ApiResponse({ status: 200, description: 'Profile updated successfully' })
+    @ApiResponse({ status: 400, description: 'Bad request' })
+    @ApiResponse({ status: 401, description: 'Unauthorized' })
     async updateMyProfile(@Request() req, @Body() updateProfileDto: UpdateProfileDto) {
         return this.usersService.updateProfile(req.user.userId, updateProfileDto);
     }
 
     @Post('profile/change-password')
     @UseGuards(JwtAuthGuard)
+    @ApiOperation({ summary: 'Change password', description: 'Change current user password' })
+    @ApiResponse({ status: 200, description: 'Password changed successfully' })
+    @ApiResponse({ status: 400, description: 'Invalid current password or validation failed' })
+    @ApiResponse({ status: 401, description: 'Unauthorized' })
     async changePassword(@Request() req, @Body() changePasswordDto: ChangePasswordDto) {
         return this.usersService.changePassword(req.user.userId, changePasswordDto);
     }
 
     @Post('profile/upload-image')
     @UseGuards(JwtAuthGuard)
+    @ApiOperation({ summary: 'Upload profile image', description: 'Upload user profile picture (max 5MB, jpg/png/gif)' })
+    @ApiConsumes('multipart/form-data')
+    @ApiBody({
+        schema: {
+            type: 'object',
+            properties: {
+                file: {
+                    type: 'string',
+                    format: 'binary',
+                    description: 'Image file (jpg, jpeg, png, gif)'
+                }
+            }
+        }
+    })
+    @ApiResponse({ status: 200, description: 'Image uploaded successfully' })
+    @ApiResponse({ status: 400, description: 'Invalid file type or size' })
+    @ApiResponse({ status: 401, description: 'Unauthorized' })
     @UseInterceptors(FileInterceptor('file', {
         storage: diskStorage({
             destination: './uploads/profiles',
