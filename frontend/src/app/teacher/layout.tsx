@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Cookies from 'js-cookie';
 import { useRouter } from 'next/navigation';
 import styles from './teacher.module.css';
+import ThemeToggle from '../../components/ThemeToggle';
 
 export default function InstructorLayout({
   children,
@@ -68,7 +69,10 @@ export default function InstructorLayout({
       <main className={styles.main}>
         <header className={styles.header}>
           <h1>داشبورد معلم</h1>
-          <div className={styles.profile}>پروفایل</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <ThemeToggle />
+            <div className={styles.profile}>پروفایل</div>
+          </div>
         </header>
         <div className={styles.content}>{children}</div>
       </main>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import api from '../../utils/api';
 import Cookies from 'js-cookie';
 import NoticeBoard from '../../components/NoticeBoard';
+import ThemeToggle from '../../components/ThemeToggle';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -53,8 +54,19 @@ export default function LoginPage() {
             backgroundColor: 'var(--background)',
             padding: '2rem',
             gap: '2rem',
-            flexWrap: 'wrap'
+            flexWrap: 'wrap',
+            position: 'relative'
         }}>
+            {/* Theme Toggle در گوشه بالا سمت راست */}
+            <div style={{
+                position: 'absolute',
+                top: '1.5rem',
+                right: '1.5rem',
+                zIndex: 10
+            }}>
+                <ThemeToggle />
+            </div>
+
             <div className="card" style={{ 
                 width: '100%', 
                 maxWidth: '400px', 

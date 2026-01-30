@@ -59,22 +59,22 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-900">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-6 space-y-8" dir="rtl">
+    <div className="min-h-screen bg-gray-50/50 dark:bg-gray-900/50 p-6 space-y-8" dir="rtl">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">داشبورد مدیریت</h1>
-          <p className="text-gray-500 text-sm mt-1">نمای کلی وضعیت مدرسه</p>
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">داشبورد مدیریت</h1>
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">نمای کلی وضعیت مدرسه</p>
         </div>
         <div className="flex items-center gap-3">
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-gray-500 dark:text-gray-400">
                 {new Date().toLocaleDateString('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </span>
         </div>

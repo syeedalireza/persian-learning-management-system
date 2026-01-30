@@ -1,3 +1,129 @@
+/* Teacher Layout Styles */
+.container {
+  display: flex;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  direction: rtl;
+}
+
+:global(.dark) .container {
+  background-color: #0f172a;
+}
+
+.sidebar {
+  width: 280px;
+  background-color: white;
+  border-left: 1px solid #e2e8f0;
+  padding: 1.5rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+:global(.dark) .sidebar {
+  background-color: #1e293b;
+  border-left-color: #334155;
+}
+
+.logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 2rem;
+  padding-right: 0.5rem;
+}
+
+:global(.dark) .logo {
+  color: #f1f5f9;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #64748b;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+
+.navLink:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+:global(.dark) .navLink {
+  color: #94a3b8;
+}
+
+:global(.dark) .navLink:hover {
+  background-color: #334155;
+  color: #f1f5f9;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.header {
+  background-color: white;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 1rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+:global(.dark) .header {
+  background-color: #1e293b;
+  border-bottom-color: #334155;
+}
+
+.header h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+:global(.dark) .header h1 {
+  color: #f1f5f9;
+}
+
+.profile {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+:global(.dark) .profile {
+  color: #94a3b8;
+}
+
+.content {
+  flex: 1;
+  padding: 1.5rem;
+  overflow-y: auto;
+  background-color: #f8fafc;
+}
+
+:global(.dark) .content {
+  background-color: #0f172a;
+}
+
+/* Dashboard Grid Styles */
 .grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
@@ -13,6 +139,10 @@
   border-bottom: 2px solid #3498db;
   display: inline-block;
   padding-bottom: 5px;
+}
+
+:global(.dark) .sectionTitle {
+  color: #f1f5f9;
 }
 
 /* Right Now Widget (Big & Prominent) */
@@ -99,12 +229,23 @@
   justify-content: center;
 }
 
+:global(.dark) .tasksWidget {
+  background: #1e293b;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+
 .taskItem {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 15px 0;
   border-bottom: 1px solid #f0f0f0;
+  color: #0f172a;
+}
+
+:global(.dark) .taskItem {
+  border-bottom-color: #334155;
+  color: #f1f5f9;
 }
 
 .taskItem:last-child {
@@ -138,6 +279,11 @@
   border-top: 4px solid #f1c40f;
 }
 
+:global(.dark) .classCard {
+  background: #1e293b;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
 .classCard:hover {
   transform: translateY(-3px);
 }
@@ -149,10 +295,18 @@
   margin-bottom: 5px;
 }
 
+:global(.dark) .className {
+  color: #f1f5f9;
+}
+
 .classSub {
   color: #7f8c8d;
   font-size: 0.9rem;
   margin-bottom: 15px;
+}
+
+:global(.dark) .classSub {
+  color: #94a3b8;
 }
 
 .cardActions {
@@ -181,6 +335,12 @@
   border-radius: 10px;
   padding: 20px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+:global(.dark) .panel {
+  background: #1e293b;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  color: #f1f5f9;
 }
 
 /* Responsive */
@@ -219,6 +379,11 @@
     border-radius: 10px;
     width: 90%;
     max-width: 500px;
+}
+
+:global(.dark) .modal {
+    background: #1e293b;
+    color: #f1f5f9;
 }
 
 .modalHeader {

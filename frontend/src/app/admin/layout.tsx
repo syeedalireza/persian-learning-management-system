@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import api from '../../utils/api';
 import { ToastProvider } from '../../components/ui/toast';
+import ThemeToggle from '../../components/ThemeToggle';
 import { 
     Calendar,
     School,
@@ -64,7 +65,7 @@ export default function AdminLayout({
 
     if (isLoading) {
         return (
-            <div className="flex justify-center items-center h-screen bg-gray-50">
+            <div className="flex justify-center items-center h-screen bg-gray-50 dark:bg-gray-900">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
             </div>
         );
@@ -93,7 +94,7 @@ export default function AdminLayout({
 
     return (
         <ToastProvider>
-        <div className="min-h-screen bg-gray-100 flex font-sans" dir="rtl">
+        <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex font-sans" dir="rtl">
             {/* Mobile sidebar backdrop */}
             {isSidebarOpen && (
                 <div 
@@ -106,17 +107,17 @@ export default function AdminLayout({
             <aside 
                 className={`
                     fixed lg:static inset-y-0 right-0 z-30
-                    w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out
+                    w-64 bg-white dark:bg-gray-800 shadow-xl transition-transform duration-300 ease-in-out
                     ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}
                 `}
             >
                 <div className="h-full flex flex-col">
                     {/* Sidebar Header */}
-                    <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100">
-                        <span className="text-xl font-bold text-gray-800">پنل مدیریت</span>
+                    <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100 dark:border-gray-700">
+                        <span className="text-xl font-bold text-gray-800 dark:text-gray-100">پنل مدیریت</span>
                         <button 
                             onClick={() => setIsSidebarOpen(false)}
-                            className="lg:hidden text-gray-500 hover:text-gray-700"
+                            className="lg:hidden text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                         >
                             <X size={24} />
                         </button>
@@ -134,12 +135,12 @@ export default function AdminLayout({
                                     className={`
                                         flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200
                                         ${isActive 
-                                            ? 'bg-blue-50 text-blue-700 font-medium shadow-sm' 
-                                            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                                            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium shadow-sm' 
+                                            : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100'
                                         }
                                     `}
                                 >
-                                    <Icon size={20} className={isActive ? 'text-blue-600' : 'text-gray-400'} />
+                                    <Icon size={20} className={isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'} />
                                     <span>{item.name}</span>
                                     {isActive && <ChevronLeft size={16} className="mr-auto" />}
                                 </Link>
@@ -148,10 +149,10 @@ export default function AdminLayout({
                     </nav>
 
                     {/* Sidebar Footer */}
-                    <div className="p-4 border-t border-gray-100">
+                    <div className="p-4 border-t border-gray-100 dark:border-gray-700">
                         <Link 
                             href="/"
-                            className="flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors"
+                            className="flex items-center gap-3 px-3 py-2.5 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/30 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors"
                         >
                             <Home size={20} />
                             <span>بازگشت به سایت</span>
@@ -163,25 +164,26 @@ export default function AdminLayout({
             {/* Main Content */}
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 {/* Header */}
-                <header className="h-16 bg-white shadow-sm flex items-center justify-between px-4 lg:px-8">
+                <header className="h-16 bg-white dark:bg-gray-800 shadow-sm flex items-center justify-between px-4 lg:px-8">
                     <div className="flex items-center gap-4">
                         <button 
                             onClick={() => setIsSidebarOpen(true)}
-                            className="lg:hidden text-gray-500 hover:text-gray-700"
+                            className="lg:hidden text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                         >
                             <Menu size={24} />
                         </button>
-                        <h1 className="text-lg font-medium text-gray-800 hidden sm:block">
+                        <h1 className="text-lg font-medium text-gray-800 dark:text-gray-100 hidden sm:block">
                             {user.firstName ? `خوش آمدید، ${user.firstName} ${user.lastName}` : user.email}
                         </h1>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3">
+                        <ThemeToggle />
                         <span className={`
                             px-3 py-1 rounded-full text-xs font-medium border
-                            ${user.roles?.includes('admin') ? 'bg-purple-50 text-purple-700 border-purple-200' :
-                              user.roles?.includes('manager') ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                              'bg-gray-50 text-gray-700 border-gray-200'}
+                            ${user.roles?.includes('admin') ? 'bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-800' :
+                              user.roles?.includes('manager') ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800' :
+                              'bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600'}
                         `}>
                             {user.roles?.includes('admin') ? 'مدیر سیستم' :
                              user.roles?.includes('manager') ? 'مدیر' :
@@ -189,7 +191,7 @@ export default function AdminLayout({
                         </span>
                         {/* Avatar with link to profile */}
                         <Link href="/admin/profile" className="hover:opacity-80 transition-opacity">
-                            <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-sm cursor-pointer">
+                            <div className="h-8 w-8 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold text-sm cursor-pointer">
                                 {user.firstName ? user.firstName[0] : 'U'}
                             </div>
                         </Link>
@@ -197,7 +199,7 @@ export default function AdminLayout({
                 </header>
 
                 {/* Page Content */}
-                <main className="flex-1 overflow-auto p-4 lg:p-8">
+                <main className="flex-1 overflow-auto p-4 lg:p-8 bg-gray-50 dark:bg-gray-900">
                     {children}
                 </main>
             </div>

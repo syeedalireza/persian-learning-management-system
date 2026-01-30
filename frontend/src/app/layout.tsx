@@ -1,6 +1,7 @@
 import './globals.css'
 import type { Metadata } from 'next'
 import FaviconProvider from '../components/FaviconProvider'
+import ThemeProvider from '../components/ThemeProvider'
 
 export const metadata: Metadata = {
     title: 'پلتفرم آموزشی',
@@ -19,7 +20,9 @@ export default function RootLayout({
             </head>
             <body>
                 <FaviconProvider />
-                {children}
+                <ThemeProvider>
+                    {children}
+                </ThemeProvider>
             </body>
         </html>
     )

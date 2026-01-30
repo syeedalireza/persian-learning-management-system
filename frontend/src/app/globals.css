@@ -18,6 +18,22 @@
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 }
 
+/* Dark mode CSS variables */
+.dark {
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --secondary: #94a3b8;
+  --background: #0f172a;
+  --surface: #1e293b;
+  --text-main: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --border: #334155;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -25,8 +41,9 @@
 body {
   margin: 0;
   padding: 0;
-  @apply font-sans bg-gray-50 text-gray-900;
+  @apply font-sans bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100;
   line-height: 1.5;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 a {
@@ -139,6 +156,10 @@ ul {
   border-color: var(--secondary);
 }
 
+.dark .btn-outline:hover {
+  background-color: #334155;
+}
+
 .text-center { text-align: center; }
 .mb-1 { margin-bottom: 0.25rem; }
 .mb-2 { margin-bottom: 0.5rem; }
@@ -171,7 +192,8 @@ ul {
   border-radius: var(--radius);
   border: 1px solid var(--border);
   overflow: hidden;
-  transition: box-shadow 0.2s;
+  transition: box-shadow 0.2s, background-color 0.2s, border-color 0.2s;
+  color: var(--text-main);
 }
 
 .card:hover {

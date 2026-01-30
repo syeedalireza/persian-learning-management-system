@@ -1,6 +1,6 @@
 import { Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
-import { Job } from 'bull';
+import type { Job } from 'bull';
 
 export interface ReportJobData {
   type: 'student-performance' | 'attendance' | 'grades' | 'custom';

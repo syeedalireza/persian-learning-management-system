@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Home, BookOpen, Calendar, User, Bell, Menu, GraduationCap, LogOut } from 'lucide-react';
 import { useState } from 'react';
+import ThemeToggle from '../../components/ThemeToggle';
 
 export default function StudentLayout({
     children,
@@ -53,8 +54,9 @@ export default function StudentLayout({
                         </div>
                         
                         <div className="header-actions">
+                            <ThemeToggle />
                             <button className="icon-btn notification-btn">
-                                <Bell size={24} color="#64748b" />
+                                <Bell size={24} className="text-gray-600 dark:text-gray-400" />
                                 <span className="badge"></span>
                             </button>
                         </div>
@@ -82,6 +84,10 @@ export default function StudentLayout({
                     background-color: #f8fafc;
                     direction: rtl;
                 }
+                
+                :global(.dark) .student-layout {
+                    background-color: #0f172a;
+                }
 
                 /* --- Sidebar (Desktop) --- */
                 .desktop-sidebar {
@@ -95,6 +101,11 @@ export default function StudentLayout({
                     top: 0;
                     height: 100vh;
                     z-index: 50;
+                }
+                
+                :global(.dark) .desktop-sidebar {
+                    background-color: #1e293b;
+                    border-left-color: #334155;
                 }
 
                 .sidebar-header {
@@ -110,6 +121,10 @@ export default function StudentLayout({
                     font-weight: 700;
                     color: #0f172a;
                 }
+                
+                :global(.dark) .logo-text {
+                    color: #f1f5f9;
+                }
 
                 .sidebar-nav {
                     display: flex;
@@ -122,6 +137,10 @@ export default function StudentLayout({
                     margin-top: auto;
                     border-top: 1px solid #f1f5f9;
                     padding-top: 1rem;
+                }
+                
+                :global(.dark) .sidebar-footer {
+                    border-top-color: #334155;
                 }
 
                 .logout-btn {
@@ -142,6 +161,10 @@ export default function StudentLayout({
                 .logout-btn:hover {
                     background-color: #fef2f2;
                 }
+                
+                :global(.dark) .logout-btn:hover {
+                    background-color: #7f1d1d;
+                }
 
                 /* --- Main Wrapper --- */
                 .main-wrapper {
@@ -160,6 +183,11 @@ export default function StudentLayout({
                     border-bottom: 1px solid #e2e8f0;
                     padding: 1rem 1.5rem;
                     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+                }
+                
+                :global(.dark) .top-header {
+                    background-color: #1e293b;
+                    border-bottom-color: #334155;
                 }
 
                 .header-content {
@@ -188,6 +216,9 @@ export default function StudentLayout({
                 .user-details { }
                 .user-name { font-size: 0.875rem; font-weight: 600; color: #0f172a; }
                 .user-grade { font-size: 0.75rem; color: #64748b; }
+                
+                :global(.dark) .user-name { color: #f1f5f9; }
+                :global(.dark) .user-grade { color: #94a3b8; }
 
                 .icon-btn {
                     background: none;
@@ -229,6 +260,11 @@ export default function StudentLayout({
                     padding: 0.75rem 0.5rem;
                     z-index: 50;
                     box-shadow: 0 -1px 3px 0 rgba(0, 0, 0, 0.05);
+                }
+                
+                :global(.dark) .bottom-nav {
+                    background-color: #1e293b;
+                    border-top-color: #334155;
                 }
 
                 /* --- Responsive Breakpoints --- */

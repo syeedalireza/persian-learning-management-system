@@ -1,29 +1,71 @@
-# LMS Project
+# Persian Learning Management System
 
-This project is a Learning Management System building with:
-- **Frontend**: Next.js (React)
-- **Backend**: NestJS (Node.js)
+A full-stack learning management system built for Persian/Farsi educational institutions. This platform handles everything from student enrollment to class scheduling, homework assignments, and parent communication.
+
+## What's Inside
+
+Built with modern web technologies and containerized for easy deployment:
+
+- **Frontend**: Next.js with TypeScript and Tailwind CSS
+- **Backend**: NestJS with a REST API and Swagger documentation
 - **Database**: MySQL 8.0
-- **Infrastructure**: Docker & Docker Compose
+- **Caching**: Redis for session management and performance
+- **Storage**: MinIO for file uploads and media
+- **Infrastructure**: Docker Compose orchestrates everything
 
-## Requirements
-- Docker Desktop for Windows
+## Getting Started
 
-## How to Run
+You'll need Docker Desktop installed. That's pretty much it.
 
-1. Open a terminal in this directory.
-2. Run `docker-compose up --build`.
-   - This will start Frontend (port 80), Backend (port 3001), MySQL (port 3306), Redis, and MinIO.
-3. Wait for all services to be ready (~30 seconds).
+### Quick Start (Windows)
+
+If you're on Windows, there's a convenience script:
+
+```powershell
+.\restart-lms.ps1
+```
+
+Or if you prefer Command Prompt:
+
+```cmd
+restart-lms.bat
+```
+
+### Manual Setup
+
+If you want more control or you're on Linux/Mac:
+
+```bash
+docker-compose down
+docker-compose up --build -d
+```
+
+Give it about 30-60 seconds for everything to spin up. You can watch the logs:
+
+```bash
+docker-compose logs -f
+```
+
+Once ready, open your browser to `http://localhost`. The API docs are at `http://localhost/api/docs`.
+
+## Architecture
+
+We use Nginx as a reverse proxy sitting in front of everything. It routes `/api` requests to the backend and everything else to the frontend. This keeps things clean and means you don't need to remember port numbers.
+
+All the backend services (database, cache, storage) are isolated in the Docker network. Only Nginx talks to the outside world on port 80.
 
 ## Development
 
-- **Frontend**: Source code in `frontend/src`. Changes will hot-reload. Accessible at `http://localhost`
-- **Backend**: Source code in `backend/src`. Changes will restart the server. API at `http://localhost/api`
+Hot reload works for both frontend and backend:
 
-## 🌱 Seed Data (Test Data)
+- Frontend code lives in `frontend/src`
+- Backend code is in `backend/src`
 
-To quickly populate the database with test data:
+Just edit and save. Your changes will show up automatically (backend restarts on file changes).
+
+## Sample Data
+
+There's a seeding script that populates the database with realistic test data. It creates hundreds of students, teachers, parents, classes, and assignments.
 
 **Windows:**
 ```cmd
@@ -36,46 +78,60 @@ chmod +x seed-data.sh
 ./seed-data.sh
 ```
 
-This will create:
-- **300 Students** with Persian names
-- **30 Teachers** with different specializations
-- **~281 Parents** naturally connected to students
-- **~146 Families** with realistic structure (1-3 children per family)
-- **5 Academic Years** (2023-2024 to 2027-2028, current: 2026-2027)
-- **6 Grade Levels** (هفتم to دوازدهم)
-- **24 Classrooms** (4 classes per grade level)
-- **15 Subjects** (Math, Physics, Persian, etc.)
-- **~288 Lessons** (Video, Article, Quiz) distributed across classrooms
-- Default password for all users: `123456`
+Default password for all test accounts is `123456`. You can log in as:
+- `teacher1@school.edu`
+- `student1@school.edu`
+- `parent1@school.edu`
 
-**Login Examples:**
-- Teacher: `teacher1@school.edu` / `123456`
-- Student: `student1@school.edu` / `123456`
-- Parent: `parent1@school.edu` / `123456`
+## Features
 
-📖 **Full Documentation:** [SEED_DATA_GUIDE.md](./SEED_DATA_GUIDE.md)
+The system supports multiple user roles with different dashboards and permissions:
 
-## New Features ✨
+**Admin Panel**
+- User management (students, teachers, parents)
+- Class and schedule creation
+- Academic year configuration
+- System settings and monitoring
 
-### بخش پروفایل کاربری در پنل ادمین (Admin Profile Section)
+**Teacher Dashboard**
+- Class roster and attendance
+- Assignment creation and grading
+- Schedule management
+- Student progress tracking
 
-یک سیستم جامع مدیریت پروفایل کاربری برای پنل ادمین ایجاد شده است.
+**Student Portal**
+- Class schedule and materials
+- Homework submission
+- Grades and progress reports
+- Communication with teachers
 
-**امکانات:**
-- ✅ نمایش و ویرایش اطلاعات شخصی (نام، ایمیل، تلفن، آدرس)
-- ✅ آپلود و تغییر تصویر پروفایل
-- ✅ تغییر رمز عبور با احراز هویت
-- ✅ نمایش اطلاعات حساب کاربری و نقش‌ها
-- ✅ طراحی مدرن و Responsive با Tailwind CSS
-- ✅ RTL Support کامل
+**Parent Access**
+- Monitor child's progress
+- View grades and attendance
+- Communicate with teachers
+- Payment tracking
 
-**دسترسی:**
-- مسیر: `/admin/profile`
-- یا از طریق sidebar پنل ادمین → "پروفایل کاربری"
-- یا کلیک روی avatar در header
+## RTL Support
 
-**مستندات کامل:** [PROFILE_FEATURE_DOCUMENTATION.md](./PROFILE_FEATURE_DOCUMENTATION.md)
+The entire interface supports right-to-left layout for Persian content. It automatically adjusts based on the language.
+
+## Production Deployment
+
+The project includes production-ready Docker configurations. Check `docker-compose.prod.yml` for the production setup. You'll want to:
+
+1. Set proper environment variables (copy `.env.example` to `.env`)
+2. Configure SSL certificates (we include Let's Encrypt scripts)
+3. Set strong passwords for all services
+4. Review the security settings in `SECURITY.md`
+
+## Contributing
+
+This is an open-source project. Contributions are welcome. Check `CONTRIBUTING.md` for guidelines.
+
+## License
+
+See the LICENSE file for details.
 
 ---
 
-**Last Updated:** December 24, 2025 by Alireza Aminzadeh
+Built by Alireza Aminzadeh

@@ -1,13 +1,44 @@
 version: '3.8'
 
 services:
+  # ===========================================
+  # Nginx Reverse Proxy (Development)
+  # ===========================================
+  # Routes all traffic: /api -> backend, / -> frontend
+  # SECURITY: Only this service exposes port 80
+  nginx:
+    image: nginx:alpine
+    container_name: lms-nginx
+    ports:
+      - "80:80"  # Only Nginx exposes port 80
+    volumes:
+      - ./nginx/nginx.dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - lms-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ===========================================
+  # Backend Service (NestJS)
+  # ===========================================
+  # SECURITY: No direct port exposure - accessible only via Nginx
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: lms-backend
-    ports:
-      - "3001:3000"
+    # REMOVED: Direct port exposure for security
+    # All traffic routes through Nginx reverse proxy
+    expose:
+      - "3000"  # Internal container port only
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -47,23 +78,26 @@ services:
       retries: 3
       start_period: 40s
 
+  # ===========================================
+  # Frontend Service (Next.js)
+  # ===========================================
+  # SECURITY: No direct port exposure - accessible only via Nginx
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: lms-frontend
-    ports:
-      - "80:3000"
+    # REMOVED: Direct port exposure for security
+    # All traffic routes through Nginx reverse proxy
+    expose:
+      - "3000"  # Internal container port only
     volumes:
       - ./frontend:/app
       - /app/node_modules
       - /app/.next
     environment:
-      - NEXT_PUBLIC_API_URL=/api
+      - NEXT_PUBLIC_API_URL=/api  # Relative path - routed by Nginx
       - WATCHPACK_POLLING=true
-    depends_on:
-      backend:
-        condition: service_healthy
     networks:
       - lms-network
     restart: unless-stopped
